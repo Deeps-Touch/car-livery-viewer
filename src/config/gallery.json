@@ -18,6 +18,72 @@
     "small": "tn-3.webp"
   },
   {
+    "title": "侧幕",
+    "tag": "夜场 · 开幕前",
+    "file": "04.jpg",
+    "small": "tn-4.webp"
+  },
+  {
+    "title": "浪潮",
+    "tag": "海滩 · 休止符",
+    "file": "05.jpg",
+    "small": "tn-5.webp"
+  },
+  {
+    "title": "天光",
+    "tag": "白棚 · 羊脂白",
+    "file": "06.jpg",
+    "small": "tn-6.webp"
+  },
+  {
+    "title": "红与黑",
+    "tag": "夜景 · 绯红序曲",
+    "file": "07.jpg",
+    "small": "tn-7.webp"
+  },
+  {
+    "title": "掌心",
+    "tag": "门板 · 原稿 01",
+    "file": "08.jpg",
+    "small": "tn-8.webp"
+  },
+  {
+    "title": "尾声",
+    "tag": "落日 · 夜曲",
+    "file": "09.jpg",
+    "small": "tn-9.webp"
+  },
+  {
+    "title": "昼夜分界",
+    "tag": "月夜 · 开幕前",
+    "file": "10.jpg",
+    "small": "tn-10.webp"
+  },
+  {
+    "title": "同一视线",
+    "tag": "驾驶席 · 绯红序曲",
+    "file": "11.jpg",
+    "small": "tn-11.webp"
+  },
+  {
+    "title": "签名",
+    "tag": "机盖 · 绯红序曲",
+    "file": "12.jpg",
+    "small": "tn-12.webp"
+  },
+  {
+    "title": "月光变奏",
+    "tag": "外滩 · 深蓝与香槟金",
+    "file": "13.jpg",
+    "small": "tn-13.webp"
+  },
+  {
+    "title": "朱印",
+    "tag": "夕阳 · 朱砂与象牙白",
+    "file": "14.jpg",
+    "small": "tn-14.webp"
+  },
+  {
     "file": "studio-Plus.jpg",
     "title": "绯红序曲",
     "tag": "正交左侧 · 校样"
@@ -45,6 +111,16 @@
   {
     "file": "studio-D.jpg",
     "title": "水面回声",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-E.jpg",
+    "title": "月光变奏",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-F.jpg",
+    "title": "朱印",
     "tag": "正交左侧 · 校样"
   },
   {

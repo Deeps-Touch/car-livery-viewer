@@ -66,6 +66,28 @@
     "roughness": 0.245
   },
   {
+    "id": "E",
+    "name": "月光变奏",
+    "code": "02 B",
+    "subtitle": "深蓝与香槟金",
+    "color": "#174675",
+    "map": "textures/livery/E.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "F",
+    "name": "朱印",
+    "code": "02 C",
+    "subtitle": "朱砂与象牙白",
+    "color": "#bd2337",
+    "map": "textures/livery/F.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
     "id": "BASE",
     "name": "羊脂白",
     "code": "BASE",

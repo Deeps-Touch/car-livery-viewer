@@ -1,0 +1,40 @@
+import {useState} from 'react'
+import {asset,liveries} from './config/assets'
+import {Download,ArrowRight,ArrowLeftRight} from 'lucide-react'
+type Score={score?:string,keep?:string,edit?:string}
+const store='huajingS.review.v1'
+const initial=():Record<string,Score>=>{try{return JSON.parse(localStorage.getItem(store)||'{}')||{}}catch{return {}}}
+export function Compare({idx,open}:{idx:number,open:(i:number)=>void}){
+ const [pair,setPair]=useState([idx,idx===7?0:7]),[angle,view]=useState(0),[data,save]=useState(initial),[alert,message]=useState('')
+ function update(id:string,v:Score){
+  const next={...data,[id]:{...data[id],...v}};save(next)
+  try{localStorage.setItem(store,JSON.stringify(next))}catch{message('当前浏览器限制本地存储，请在离开前导出。')}
+ }
+ function download(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(liveries.map(l=>({id:l.id,name:l.name,...data[l.id]})),null,2)],{type:'application/json'}));a.download='HuajingS-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+ }
+ async function restore(f:File){
+  try{
+   const list=JSON.parse(await f.text());if(!Array.isArray(list))throw Error()
+   const next={...data};let count=0
+   for(const item of list){
+    if(!liveries.some(l=>l.id===item?.id))continue
+    const s:Score={};if(/^(10|[1-9])$/.test(item.score))s.score=String(item.score)
+    for(const k of ['keep','edit'] as const)if(typeof item[k]==='string')s[k]=item[k].slice(0,600)
+    if(Object.keys(s).length){next[item.id]={...next[item.id],...s};count++}
+   }
+   save(next);localStorage.setItem(store,JSON.stringify(next));message('已合并 '+count+' 条评审记录。')
+  }catch{message('未能读取记录，请选择本页导出的 JSON。')}
+ }
+ return <div className="gallery compare"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 DESIGN REVIEW</small><h1>同角度对比</h1></div><button className="primary" onClick={download}><Download/>导出评审</button></div>
+ <div className="compare-tabs">{['左侧','右侧','前斜','后斜'].map((n,i)=><button key={n} aria-pressed={i===angle} onClick={()=>view(i)}>{n}</button>)}<button title="交换位置" onClick={()=>setPair([pair[1],pair[0]])}><ArrowLeftRight/></button></div>
+ <div className="duo">{pair.map((i,n)=>{
+ const l=liveries[i],d=data[l.id]||{}
+ return <article key={n}><div className="row"><select aria-label={'方案 '+(n+1)} value={i} onChange={e=>setPair(pair.map((v,k)=>k===n?+e.target.value:v))}>{liveries.map((v,k)=><option key={v.id} value={k}>{v.code}　{v.name}</option>)}</select><button onClick={()=>open(i)}>进入 3D <ArrowRight/></button></div>
+ <img alt={l.name} src={asset('proofs/'+l.id+'-'+angle+'.webp')}/>
+ <div className="row grade"><label>喜欢程度　<select aria-label={l.name+'评分'} value={d.score||''} onChange={e=>update(l.id,{score:e.target.value})}><option value="">未评</option>{Array.from({length:10},(_,k)=><option key={k} value={k+1}>{k+1} / 10</option>)}</select></label><small>{l.subtitle}</small></div>
+ {(['keep','edit'] as const).map((k,j)=><label className="feedback" key={k}>{j?'想修改':'想保留'}<input aria-label={l.name+(j?'想修改':'想保留')} value={d[k]||''} maxLength={600} placeholder={j?'例如，门把手附近的装饰再少一点':'例如，保留后门的脸部比例'} onChange={e=>update(l.id,{[k]:e.target.value})}/></label>)}
+ </article>})}</div>
+ <div className="review-bottom">评审只保存在当前浏览器，可导出 JSON 带到其他设备。<label>导入评审<input hidden type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/></label></div><p role="status">{alert}</p>
+ </div>
+}

@@ -67,7 +67,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  const ro=new ResizeObserver(resize);ro.observe(el)
  const adjust=()=>{renderer.toneMappingExposure=preset.exposure*custom;scene.environmentRotation.y=preset.yaw+spinLight;if(sky)sky.rotation.y=preset.yaw+spinLight;awake()}
  async function environment(p:ScenePreset){
-  const req=++envID;notify('正在载入'+p.name+'光照')
+  const req=++envID;if(model)notify('正在载入'+p.name+'光照')
   try{
    const hd=await new HDRLoader().loadAsync(asset('hdr/'+p.hdr+'.hdr'))
    if(req!==envID||dead){hd.dispose();return}
@@ -88,7 +88,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }catch{if(req===envID)onError('环境贴图未能加载，已保留可用布光。')}
  }
  function texture(file:string){
-  if(!maps.has(file))maps.set(file,new T.TextureLoader().loadAsync(asset(file)).then(t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(dead)t.dispose();return t}).catch(e=>{maps.delete(file);throw e}))
+  if(!maps.has(file))maps.set(file,new T.TextureLoader().loadAsync(file.startsWith("blob:")?file:asset(file)).then(t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(dead)t.dispose();return t}).catch(e=>{maps.delete(file);throw e}))
   return maps.get(file)!
  }
  async function livery(l:Livery,color=l.baseColor){
@@ -96,26 +96,26 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   try{
    const map=l.map?await texture(l.map):null
    if(req!==paintID||dead)return
-   for(const m of paints){m.color.set(color);m.map=map;m.metalness=l.metalness;m.roughness=l.roughness;m.needsUpdate=true}
+   for(const m of paints){m.color.set(color);m.map=map;m.metalness=l.metalness??.19;m.roughness=l.roughness??.245;m.needsUpdate=true}
    awake()
   }catch{onError('贴图加载失败，请检查资源地址或重试。')}
  }
  function go(id:string,instant=false){
   view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=id!=='driver'&&mode!=='walk'
   if(id==='driver'||mode==='walk'){
-   targetEye=undefined;camera.position.fromArray(id==='driver'?p.eye:[-3.95,1.59,3.12]);yaw=id==='driver'?-.084:.66;pitch=id==='driver'?-.242:-.16
+   targetEye=undefined;camera.position.fromArray(id==='driver'?p.eye:[-3.95,1.59,3.12]);yaw=id==='driver'?-.084:-2.473;pitch=id==='driver'?-.242:-.16
   }else{
    targetEye=new V().fromArray(p.eye);targetAt.fromArray(p.at)
-   if(instant||camera.position.length()<2){camera.position.copy(targetEye);controls.target.copy(targetAt);targetEye=undefined;controls.update()}
+   if(instant||camera.position.length()<2||camera.position.distanceTo(controls.target)<1.7){camera.position.copy(targetEye);controls.target.copy(targetAt);targetEye=undefined;controls.update()}
   }
   resize()
  }
  function setMode(m:Mode){
   pressed.clear();mode=m;road.visible=m==='ride';vehicle.position.set(0,0,0);vehicle.rotation.y=0;driveZ=0;shadow.position.z=0;shadow.rotation.z=0
-  velocity=0;manual=0;go(m==='ride'?'driver':'front',true);awake()
+  velocity=0;compression=0;springSpeed=0;manual=0;go(m==='ride'?'driver':'front',true);awake()
  }
  function keydown(e:KeyboardEvent){
-  if(e.target instanceof HTMLInputElement||e.metaKey||e.altKey||e.ctrlKey)return
+  if(!el.offsetHeight||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.metaKey||e.altKey||e.ctrlKey)return
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)&&mode!=='orbit'){e.preventDefault();pressed.add(e.code)}
  }
  function keyup(e:KeyboardEvent){pressed.delete(e.code)}
@@ -131,7 +131,11 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   if(dead||(!renderer.xr.isPresenting&&(!el.offsetHeight||document.hidden)))return
   const steer=val('KeyA','ArrowLeft')-val('KeyD','ArrowRight'),forward=val('KeyW','ArrowUp')-val('KeyS','ArrowDown')
   if(targetEye){
-   camera.position.lerp(targetEye,1-Math.exp(-dt*7.7));controls.target.lerp(targetAt,1-Math.exp(-dt*7.7))
+   const t=1-Math.exp(-dt*7.7)
+   const from=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),to=new T.Spherical().setFromVector3(targetEye.clone().sub(targetAt))
+   from.theta+=Math.atan2(Math.sin(to.theta-from.theta),Math.cos(to.theta-from.theta))*t
+   from.phi+=(to.phi-from.phi)*t;from.radius+=(to.radius-from.radius)*t
+   controls.target.lerp(targetAt,t);camera.position.setFromSpherical(from).add(controls.target)
    if(camera.position.distanceTo(targetEye)<.004){camera.position.copy(targetEye);controls.target.copy(targetAt);targetEye=undefined}
    awake()
   }
@@ -146,15 +150,15 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }
   if(mode==='ride'){
    velocity=clamp(velocity+dt*(forward*(forward>0?5.2:8.4)-.08*velocity-(pressed.has('Space')?Math.sign(velocity)*16:0)),0,26)
-   const accel=forward>0?5:forward<0?-7:-.4;travel+=velocity*dt;spin-=velocity*dt/.38595
+   const accel=forward>0?5:forward<0?-7:-.4;travel+=velocity*dt;spin+=velocity*dt/.38595
    turn+=(steer*.32-turn)*(1-Math.exp(-8*dt));driveZ=clamp(driveZ+turn*velocity*dt,-3.53,3.53)
    vehicle.position.z=shadow.position.z=driveZ;vehicle.rotation.y=turn*.32;shadow.rotation.z=turn*.32
-   road.material.map!.offset.y=-travel/36
+   road.material.map!.offset.y=travel/36
    const impulse=.008*Math.sin(travel*1.4)+.033*Math.exp(-Math.pow((travel%18-9)/.68,2))
    springSpeed+=dt*(125*(impulse-compression)-15*springSpeed);compression+=springSpeed*dt
    const chassis=byName.Chassis_Sprung
    if(chassis){chassis.position.y=compression;chassis.rotation.x=-turn*velocity*.004;chassis.rotation.z=velocity>0?-accel*.0018:0}
-   if(view==='driver'){camera.position.z=.433+driveZ;camera.position.y=1.364+compression;camera.rotation.y+=turn*.32}
+   if(view==='driver'&&!renderer.xr.isPresenting){camera.position.z=.433+driveZ;camera.position.y=1.364+compression;camera.rotation.y+=turn*.32}
    const kph=Math.round(velocity*3.6);if(kph!==lastSpeed){lastSpeed=kph;speed(kph)}
   }else{
    turn+=(manual*.49-turn)*(1-Math.exp(-10*dt));const ch=byName.Chassis_Sprung
@@ -187,7 +191,12 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   if(navigator.hardwareConcurrency>=6&&innerWidth>720)for(const l of pending){if(dead)break;await texture(l.map!).catch(()=>null)}
  },e=>notify(e.total?'模型加载中  '+Math.min(99,Math.round(e.loaded/e.total*100))+'%':'正在载入华境 S'),()=>onError('车辆加载失败，请检查网络或模型文件。'))
  renderer.setAnimationLoop(update)
+ let activeURL=''
  return {environment,livery,go,setMode,
+  preview:async(file:File)=>{
+   if(activeURL){const old=activeURL;maps.get(old)?.then(t=>t.dispose()).catch(()=>null);maps.delete(old);URL.revokeObjectURL(old)}
+   activeURL=URL.createObjectURL(file);await livery({...liveries[0],id:'Custom',map:activeURL})
+  },
   rotate:(v:boolean)=>{controls.autoRotate=auto=v;controls.autoRotateSpeed=1.22;awake()},
   setLight:(n:number,r:number)=>{custom=n;spinLight=r;adjust()},
   steer:(v:number)=>{manual=v;awake()},
@@ -200,7 +209,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    session.addEventListener('end',()=>{rig.position.set(0,0,0);rig.rotation.y=0;setMode('orbit')})
    await renderer.xr.setSession(session)
   },
-  destroy:()=>{dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
+  destroy:()=>{if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
    window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear)
    scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();renderer.dispose();canvas.remove()}
  }
