@@ -1,5 +1,12 @@
 [
   {
+    "file": "set14-28.jpg",
+    "small": "set14-28.webp",
+    "title": "群青回响",
+    "tag": "1.4　/　夜站 · 3760 × 1600",
+    "group": "场景大片"
+  },
+  {
     "file": "set12-09.jpg",
     "small": "set12-09.webp",
     "title": "失忆舞台",
@@ -25,6 +32,20 @@
     "small": "set12-10.webp",
     "title": "蓝调时刻",
     "tag": "1.2　/　霓虹影棚 · 3760 × 1600",
+    "group": "场景大片"
+  },
+  {
+    "file": "set12-14.jpg",
+    "small": "set12-14.webp",
+    "title": "雾中远光",
+    "tag": "1.2　/　雾夜 · 3760 × 1600",
+    "group": "场景大片"
+  },
+  {
+    "file": "set12-15.jpg",
+    "small": "set12-15.webp",
+    "title": "夜行尾灯",
+    "tag": "1.2　/　雾夜 · 3760 × 1600",
     "group": "场景大片"
   },
   {
@@ -105,10 +126,66 @@
     "group": "角色车贴"
   },
   {
+    "file": "still-Subaru-1.jpg",
+    "small": "still-Subaru-1.webp",
+    "title": "安和昴",
+    "tag": "静态车贴　/　右侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Subaru-3.jpg",
+    "small": "still-Subaru-3.webp",
+    "title": "安和昴",
+    "tag": "静态车贴　/　后侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Subaru-4.jpg",
+    "small": "still-Subaru-4.webp",
+    "title": "安和昴",
+    "tag": "静态车贴　/　机盖",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-2.jpg",
+    "small": "still-Asuka-2.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　前侧",
+    "group": "角色车贴"
+  },
+  {
     "file": "still-Asuka-0.jpg",
     "small": "still-Asuka-0.webp",
     "title": "明日香",
     "tag": "静态车贴　/　左侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-1.jpg",
+    "small": "still-Asuka-1.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　右侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-3.jpg",
+    "small": "still-Asuka-3.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　后侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-4.jpg",
+    "small": "still-Asuka-4.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　机盖",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Tianyi-2.jpg",
+    "small": "still-Tianyi-2.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　前侧",
     "group": "角色车贴"
   },
   {
@@ -119,10 +196,59 @@
     "group": "角色车贴"
   },
   {
+    "file": "still-Tianyi-1.jpg",
+    "small": "still-Tianyi-1.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　右侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Tianyi-3.jpg",
+    "small": "still-Tianyi-3.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　后侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Tianyi-4.jpg",
+    "small": "still-Tianyi-4.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　机盖",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Miku-2.jpg",
+    "small": "still-Miku-2.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　前侧",
+    "group": "角色车贴"
+  },
+  {
     "file": "still-Miku-0.jpg",
     "small": "still-Miku-0.webp",
     "title": "初音未来",
     "tag": "静态车贴　/　左侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Miku-1.jpg",
+    "small": "still-Miku-1.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　右侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Miku-3.jpg",
+    "small": "still-Miku-3.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　后侧",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Miku-4.jpg",
+    "small": "still-Miku-4.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　机盖",
     "group": "角色车贴"
   },
   {

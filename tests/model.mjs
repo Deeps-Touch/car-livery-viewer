@@ -9,7 +9,7 @@ const load=async p=>{
  const scene=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data,'')).scene
  scene.updateMatrixWorld(true)
  const size=new Box3().setFromObject(scene,true).getSize(new Vector3()).toArray()
- const poses={},parts=['Chassis_Sprung','Cabin','SteeringWheel','Bonnet','Hatch','Shade','Steer_FL','Steer_FR',...['Door','Glass','Wheel'].flatMap(n=>['FL','FR','RL','RR'].map(s=>n+'_'+s))]
+ const poses={},parts=['Chassis_Sprung','Cabin','SteeringWheel','Bonnet','Hatch','Shade','Steer_FL','Steer_FR',...['Door','Glass','Wheel','Spring'].flatMap(n=>['FL','FR','RL','RR'].map(s=>n+'_'+s))]
  for(const name of parts){const o=scene.getObjectByName(name);assert.ok(o,'Missing '+name);poses[name]=o.matrixWorld.elements}
  const colors=new Set(),paint=[],uv=new Set()
  let tri=0,vinyl=0

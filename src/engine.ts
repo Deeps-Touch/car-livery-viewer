@@ -7,9 +7,11 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {chassis,corners} from './suspension'
+import type {Corner} from './systems'
 import {parked,advance} from './drive'
 import {buildWorld} from './world'
-import {asset,assets,views,liveries,type Livery,type Mode} from './config/assets'
+import {asset,assets,views,liveries,paints as factoryPaints,type Livery,type Mode} from './config/assets'
 import {scenes,type ScenePreset} from './config/scenes'
 
 type Notify=(msg:string)=>void
@@ -30,7 +32,7 @@ function contact(){
  const shadow=new T.Mesh(new T.PlaneGeometry(6.4,3.2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.009;return shadow
 }
-export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,speed:(n:number)=>void,cycleMedia:()=>void){
+export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,speed:(n:number)=>void,cycleMedia:()=>void,togglePanel:(id:Corner|'bonnet'|'hatch')=>void,start:{idx:number,env:number,angle:string,color:number}){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.xr.enabled=true
@@ -72,7 +74,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  let dash:ReturnType<typeof cockpit>|undefined
  let env:T.DataTexture|undefined,dead=false,envID=0,paintID=0
  let mode:Mode='orbit',view='front',auto=false,model:T.Group|undefined,down=false,turn=0,velocity=0,spin=0,travel=0,custom=1,spinLight=0
- let preset=scenes[0],current=liveries[0],tint=current.baseColor
+ let preset=scenes[start.env],current=liveries[start.idx],tint=current.id==='BASE'?factoryPaints[start.color][1]:current.baseColor
  let yaw=0,pitch=0,manual=0,last=0,frame=0,dirty=12
  let targetEye:T.Vector3|undefined,targetAt=new V(),lastSpeed=-1
  const pressed=new Set<string>(),maps=new Map<string,Promise<T.Texture>>(),paints=new Set<T.MeshPhysicalMaterial>(),byName:Record<string,T.Object3D>={}
@@ -113,7 +115,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    if(env)env.dispose();env=hd;scene.environment=hd;scene.environmentIntensity=p.env
    preset=p;rebuild()
    key.color.set(p.key);key.intensity=p.power;rim.color.set(p.rim);rim.intensity=p.power*1.24;fill.intensity=['midnight','fog'].includes(p.id)?.28:p.id==='neon'?.48:.62
-   adjust();notify('')
+   adjust();if(model?.parent)notify('')
   }catch{if(req===envID)onError('环境贴图未能加载，已保留可用布光。')}
  }
  function texture(file:string){
@@ -163,6 +165,20 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  }
  function keyup(e:KeyboardEvent){pressed.delete(e.code)}
  const clear=()=>{pressed.clear();down=zoom=false;awake()}
+ // Hit only the nearest visible surface. Walk the hierarchy because each panel
+ // includes paint, glass, weatherstrips, trim and the inside of the door.
+ function pickPanel(e:MouseEvent){
+  if(!model||mode!=='orbit'||cabin(view)||renderer.xr.isPresenting||e.button!==0)return
+  const b=canvas.getBoundingClientRect()
+  raycaster.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),lens)
+  const hit=raycaster.intersectObject(model,true).find(h=>h.object.visible)
+  for(let p:T.Object3D|null=hit?.object??null;p;p=p.parent){
+   if(p.name==='Bonnet'||p.name==='Hatch'){togglePanel(p.name==='Bonnet'?'bonnet':'hatch');return}
+   const key=corners.find(k=>p?.name==='Door_'+k)
+   if(key){togglePanel(key);return}
+  }
+ }
+ canvas.addEventListener('dblclick',pickPanel)
  function begin(e:PointerEvent){
   if(!controls.enabled){
    down=true;startX=e.clientX;startY=e.clientY
@@ -220,13 +236,16 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    vehicle.position.set(q.x,0,q.z);vehicle.rotation.y=q.yaw
    if(!renderer.xr.isPresenting){rig.position.copy(vehicle.position);rig.rotation.y=q.yaw}
    const ch=byName.Chassis_Sprung
-   if(ch){ch.position.y=q.heave;ch.rotation.x=q.roll;ch.rotation.z=q.pitch}
-   if(cabin(view)&&!renderer.xr.isPresenting)camera.position.y=(views.find(v=>v.id===view)?.eye[1]??1.45)+q.heave
+   const motion=chassis(q.heave,q.pitch,q.roll)
+   if(ch){ch.position.y=motion.heave;ch.rotation.x=motion.roll;ch.rotation.z=motion.pitch}
+   for(const [i,id] of corners.entries()){const spring=byName['Spring_'+id];if(spring)spring.scale.y=1+motion.travel[i]/.414}
+   if(cabin(view)&&!renderer.xr.isPresenting)camera.position.y=(views.find(v=>v.id===view)?.eye[1]??1.45)+motion.heave
    trackmap.draw(q,dt)
    const kph=Math.round(velocity*3.6);if(kph!==lastSpeed){lastSpeed=kph;speed(kph)}
   }else{
    turn+=(manual*.49-turn)*(1-Math.exp(-10*dt));const ch=byName.Chassis_Sprung
    if(ch){ch.position.y=ch.rotation.x=ch.rotation.z=0}
+   for(const id of corners){const spring=byName['Spring_'+id];if(spring)spring.scale.y=1}
   }
   for(const id of ['FL','FR','RL','RR']){
    if(byName['Wheel_'+id])byName['Wheel_'+id].rotation.z=spin
@@ -247,7 +266,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   vehicle.updateMatrixWorld(true);dash?.mirror(renderer,scene,vehicle,view)
   dirty--;frame++;if(!renderer.xr.isPresenting)lens.copy(camera,false);renderer.render(scene,lens)
  }
- go('front',true);environment(scenes[0])
+ go(start.angle,true);environment(preset)
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  loader.load(asset(compact?assets.mobileModel:assets.model),async g=>{
   if(dead)return
@@ -292,7 +311,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    session.addEventListener('end',()=>{rig.position.set(0,0,0);rig.rotation.y=0;setMode('orbit')})
    await renderer.xr.setSession(session)
   },
-  destroy:()=>{trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
+  destroy:()=>{canvas.removeEventListener('dblclick',pickPanel);trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
    window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear)
    scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();key.shadow.dispose();renderer.dispose();canvas.remove()}
  }

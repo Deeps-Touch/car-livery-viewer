@@ -13,7 +13,7 @@ export function advance(q:State,dt:number,pedal:number,steer:number,brake:boolea
  const old=q.speed,drag=.23+old*old*.0045
  const opposite=old*pedal<0,accel=pedal*(opposite?10.6:pedal>0?6.65:3.75)
  q.speed=brake?approach(old,dt*14):clamp(approach(old+accel*dt,dt*(drag+(pedal?0:.48))),-9,35)
- const target=steer*.55/(1+.009*old*old)
+ const target=steer*.50/(1+.009*old*old)
  q.angle+=(target-q.angle)*(1-Math.exp(-dt*(steer?6.7:8.7)))
  const ds=(q.speed+old)*.5*dt,dyaw=ds*Math.tan(q.angle)/3.105
  const next=q.yaw+dyaw,mid=q.yaw+dyaw*.5
