@@ -1,0 +1,90 @@
+[
+  {
+    "id": "Plus",
+    "name": "绯红序曲",
+    "code": "V00+",
+    "subtitle": "原稿延展",
+    "color": "#bd122e",
+    "map": "textures/livery/Plus.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "V00",
+    "name": "双侧原稿",
+    "code": "V00",
+    "subtitle": "原稿试贴",
+    "color": "#751424",
+    "map": "textures/livery/V00.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "A",
+    "name": "休止符",
+    "code": "01 A",
+    "subtitle": "留白与琴键",
+    "color": "#ead4ce",
+    "map": "textures/livery/A.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "B",
+    "name": "开幕前",
+    "code": "01 B",
+    "subtitle": "剧场与金线",
+    "color": "#78273a",
+    "map": "textures/livery/B.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "C",
+    "name": "夜曲",
+    "code": "01 C",
+    "subtitle": "穹顶与月光",
+    "color": "#2e5375",
+    "map": "textures/livery/C.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "D",
+    "name": "水面回声",
+    "code": "02 A",
+    "subtitle": "涟漪与锦鲤",
+    "color": "#0c808c",
+    "map": "textures/livery/D.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "BASE",
+    "name": "羊脂白",
+    "code": "BASE",
+    "subtitle": "原厂漆色",
+    "color": "#efefec",
+    "map": null,
+    "baseColor": "#efefeb",
+    "metalness": 0.36,
+    "roughness": 0.245
+  },
+  {
+    "id": "Grid",
+    "name": "UV 棋盘",
+    "code": "UV",
+    "subtitle": "方向与接缝",
+    "color": "#8394a8",
+    "map": "textures/livery/Grid.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.42
+  }
+]

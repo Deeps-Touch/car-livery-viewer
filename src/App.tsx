@@ -1,0 +1,59 @@
+import {useEffect,useRef,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Aperture,ArrowLeft,ArrowRight,Camera,Check,ChevronLeft,ChevronRight,Download,Footprints,Fullscreen,Glasses,Images,Maximize,Minimize,Move3d,Pause,Rotate3d,RotateCcw,Settings2,SlidersHorizontal,Sun,X,CarFront,CirclePlay,Box,Mouse,Focus,Mountain,LoaderCircle,ArrowUp,ArrowDown} from 'lucide-react'
+import {asset,liveries,paints,views,type Mode} from './config/assets'
+import {scenes} from './config/scenes'
+import photos from './config/gallery.json'
+import {createViewer,type Viewer} from './engine'
+import './style.css'
+type Photo={file:string,title:string,tag:string,small?:string}
+const gallery=photos as Photo[]
+function Gallery(){
+ const [n,set]=useState(-1),photo=gallery[n]
+ const jump=(dir:number)=>set(v=>(v+dir+gallery.length)%gallery.length)
+ useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')set(-1);if(n>=0&&e.key==='ArrowLeft')jump(-1);if(n>=0&&e.key==='ArrowRight')jump(1)};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[n])
+ return <div className="gallery"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 STILL SERIES</small><h1>光影档案</h1></div><em>{String(gallery.length).padStart(2,'0')}　幅作品</em></div>
+ <div className="grid">{gallery.map((p,i)=><button className="shot" key={p.file} onClick={()=>set(i)}><img loading="lazy" src={asset('renders/'+(p.small||p.file))} alt={p.title}/><span><strong>{p.title}</strong><small>{p.tag}</small></span></button>)}</div>
+ {photo&&<div className="lightbox" role="dialog" aria-label={photo.title} onClick={()=>set(-1)}><div className="lighthead" onClick={e=>e.stopPropagation()}><span>{n+1} / {gallery.length}　　{photo.title}</span><a title="下载原图" download href={asset('renders/'+photo.file)}><Download/></a><button aria-label="关闭" onClick={()=>set(-1)}><X/></button></div><img src={asset('renders/'+photo.file)} alt={photo.title} onClick={e=>e.stopPropagation()}/><button className="prev" aria-label="上一张" onClick={e=>{e.stopPropagation();jump(-1)}}><ChevronLeft/></button><button className="next" aria-label="下一张" onClick={e=>{e.stopPropagation();jump(1)}}><ChevronRight/></button></div>}</div>
+}
+function App(){
+ const [page,setPage]=useState(0),[idx,setIdx]=useState(0),[env,setEnv]=useState(0),[angle,setAngle]=useState('front'),[auto,setAuto]=useState(false),[settings,panel]=useState(false),[busy,status]=useState('载入模型'),[error,warn]=useState(''),[fail,failed]=useState(false),[full,expand]=useState(false),[lum,setLum]=useState(1),[sun,setSun]=useState(0),[mode,changeMode]=useState<Mode>('orbit'),[km,speed]=useState(0),[steer,setSteer]=useState(0),[color,setColor]=useState(0),[vrMsg,setVr]=useState('')
+ const host=useRef<HTMLDivElement>(null),api=useRef<Viewer|null>(null),stage=useRef<HTMLDivElement>(null)
+ useEffect(()=>{try{api.current=createViewer(host.current!,status,(m)=>{warn(m);status('');if(m.startsWith('车辆'))failed(true)},speed)}catch{failed(true);status('');warn('WebGL 2 未启动，已切换至静态车图。')}
+ const f=()=>expand(!!document.fullscreenElement);document.addEventListener('fullscreenchange',f)
+ return()=>{api.current?.destroy();document.removeEventListener('fullscreenchange',f)}},[])
+ function select(i:number){setIdx(i);setColor(0);api.current?.livery(liveries[i]);if(!fail)warn('')}
+ function scene(i:number){setEnv(i);warn('');api.current?.environment(scenes[i])}
+ function go(id:string){setAngle(id);setAuto(false);if(mode==='walk'){changeMode('orbit');api.current?.setMode('orbit')}api.current?.go(id)}
+ function setMode(m:Mode){changeMode(m);setAngle(m==='ride'?'driver':'front');setAuto(false);api.current?.setMode(m);panel(false)}
+ function rotate(){if(angle==='driver'||mode!=='orbit'){setMode('orbit');go('front')}api.current?.rotate(!auto);setAuto(!auto)}
+ function tune(a:number,b:number){setLum(a);setSun(b);api.current?.setLight(a,b)}
+ async function toggle(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen()}catch{warn('浏览器未允许全屏。')}}
+ const l=liveries[idx],dark=env!==0&&!fail
+ return <div className="app">
+ <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室</span></div>
+ <nav>{['3D 预览','渲染图'].map((n,i)=><button key={n} onClick={()=>setPage(i)} aria-pressed={page===i}>{i?<Images/>:<Box/>}{n}</button>)}</nav>
+ <div className="actions">{page===0&&<><button className="icon" title="沉浸式 VR" onClick={async()=>{try{await api.current?.vr()}catch(e){setVr((e as Error).message+' 请连接头显，开启 OpenXR 后在 HTTPS 或 localhost 重试。')}}}><Glasses/></button><button className="primary" disabled={fail} onClick={()=>api.current?.save()} title="导出当前视角 PNG"><Camera/><span>保存截图</span></button></>}</div></header>
+ <div className="studio" ref={stage} hidden={page===1}>
+ <main className={'stage '+(dark?'dark':'')}>
+ <div className="webgl" ref={host}/>{fail&&<img className="fallback" alt={l.name} src={asset('thumbs/'+l.id+'-hero.webp')}/>}
+ <div className="caption"><div className="kicker"><i/>{l.code}　/　{l.subtitle}</div><h1>{l.id==='BASE'?paints[color][0]:l.name}</h1><div className="meta">{l.id==='BASE'?'原厂色 · 车身对照':l.id==='Grid'?'UV 分区检查':'丰川祥子　×　华境 S'}</div></div>
+ <div className="toolgroup"><button className="icon" title="重置视角" onClick={()=>{setMode('orbit');go('front');tune(1,0);setSteer(0);api.current?.steer(0)}}><RotateCcw/></button><button className="icon" aria-pressed={auto} title="自动环绕" onClick={rotate}>{auto?<Pause/>:<Rotate3d/>}</button><button title="调整灯光和转向" className="icon" aria-pressed={settings} onClick={()=>panel(!settings)}><SlidersHorizontal/></button><button className="icon" title="全屏" onClick={toggle}>{full?<Minimize/>:<Maximize/>}</button></div>
+ {settings&&<section className="settings"><div className="row"><strong>光照与转向</strong><button aria-label="关闭调整" onClick={()=>panel(false)}><X/></button></div>{[['亮度',lum,.4,1.95],['光源方位',sun,-3.14,3.14],['方向盘',steer,-1,1]].map(([n,v,m,x],i)=><label key={n}>{n}<input type="range" value={v} min={m} max={x} step=".01" onChange={e=>{let a=+e.target.value;i===0?tune(a,sun):i===1?tune(lum,a):(setSteer(a),api.current?.steer(a))}}/><output>{(+v).toFixed(2)}</output></label>)}<button onClick={()=>{tune(1,0);setSteer(0);api.current?.steer(0)}}>恢复默认</button></section>}
+ <div className="scenes">{scenes.map((p,i)=><button key={p.id} onClick={()=>scene(i)} aria-pressed={i===env} title={p.name}><span>{p.name}</span><b style={{backgroundImage:'url('+asset('hdr/'+p.hdr+'.webp')+')',filter:p.filter}}>{i===env&&<Check/>}</b></button>)}</div>
+ {busy&&!fail&&<div className="loading"><LoaderCircle/>{busy}</div>}
+ {error&&<button className="message" onClick={()=>fail?location.reload():warn('')}>{error} {fail?'重新加载':'×'}</button>}
+ {vrMsg&&<button className="message" onClick={()=>setVr('')}>{vrMsg}　×</button>}
+ {l.id==='BASE'&&<div className="paints">{paints.map(([n,col],i)=><button aria-label={n} key={n} title={n} aria-pressed={i===color} style={{background:col}} onClick={()=>{setColor(i);api.current?.livery(l,col)}}/>)}</div>}
+ <div className="modes">{(['orbit','walk','ride'] as const).map((m,i)=><button aria-pressed={mode===m} key={m} onClick={()=>setMode(m)}>{[<Move3d/>,<Footprints/>,<CarFront/>][i]}{['环视','步行','试驾'][i]}</button>)}</div>
+ {mode!=='orbit'&&<div className="drive"><strong>{mode==='ride'?km+' km/h':'步行'}</strong><span>W A S D 移动 · 拖动视线</span><div>{['KeyA','KeyW','KeyS','KeyD'].map((k,i)=><button key={k} aria-label={['左','前','后','右'][i]} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.hold(k,true)}} onLostPointerCapture={()=>api.current?.hold(k,false)}>{[<ArrowLeft/>,<ArrowUp/>,<ArrowDown/>,<ArrowRight/>][i]}</button>)}</div></div>}
+ <div className="angles">{views.map(v=><button key={v.id} aria-pressed={angle===v.id&&mode!=='walk'} onClick={()=>go(v.id)}>{v.name}</button>)}</div>
+ {mode==='orbit'&&<div className="hint"><Mouse/>拖动旋转 · 滚轮缩放 · 右键平移</div>}
+ </main>
+ <footer><div className="foot-title"><strong>车身涂装</strong><span>{String(idx+1).padStart(2,'0')} / {String(liveries.length).padStart(2,'0')}</span><div/><button title="上一款" onClick={()=>select((idx+liveries.length-1)%liveries.length)}><ChevronLeft/></button><button title="下一款" onClick={()=>select((idx+1)%liveries.length)}><ChevronRight/></button></div>
+ <div className="swatches">{liveries.map((v,i)=><button key={v.id} aria-pressed={idx===i} onClick={e=>{select(i);e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}}><div><img src={asset('thumbs/'+v.id+'.webp')} alt=""/>{idx===i&&<b><Check/></b>}</div><span>{v.name}</span></button>)}</div></footer>
+ </div>{page===1&&<Gallery/>}
+ </div>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
+

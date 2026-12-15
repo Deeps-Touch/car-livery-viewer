@@ -1,0 +1,22 @@
+import list from './liveries.json'
+export const liveries=list
+export type Livery=typeof list[number]
+export const assets={
+  root: (import.meta.env.VITE_ASSET_BASE || import.meta.env.BASE_URL).replace(/\/?$/,'/'),
+  model:'models/car.glb',
+  materialNames:['Body_Paint'], meshNames:['Body_Hood','Body_Tail','Body_Front'], meshPattern:/^Body_(Side|Sail|Roof|Spoiler|D_pillar)/i,
+}
+export const asset=(file:string)=>/^https?:/.test(file)?file:assets.root+file
+export const paints=[['羊脂白','#efefeb'],['墨玉黑','#191b22'],['琥珀蓝','#08476d'],['玛瑙紫','#a29aad'],['檀香棕','#aa7552']]
+export const views=[
+ {id:'front',name:'前侧',eye:[-5.75,2.42,8.35],at:[0,.89,0]},
+ {id:'left',name:'左侧',eye:[0,1.23,10.5],at:[0,.90,0]},
+ {id:'right',name:'右侧',eye:[0,1.23,-10.5],at:[0,.90,0]},
+ {id:'back',name:'后侧',eye:[6.25,2.28,8.22],at:[0,.92,0]},
+ {id:'close',name:'细节',eye:[-.72,1.45,4.05],at:[.27,.91,.76]},
+ {id:'top',name:'俯视',eye:[-3.5,8.7,.005],at:[-.2,.8,0]},
+ {id:'driver',name:'主驾',eye:[-.154,1.364,.433],at:[-2,.918,.278]}
+]
+export const modes=['orbit','walk','ride'] as const
+export type Mode=typeof modes[number]
+

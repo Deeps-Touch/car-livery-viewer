@@ -1,0 +1,60 @@
+[
+  {
+    "title": "折光",
+    "tag": "外滩 · 夜曲",
+    "file": "01.jpg",
+    "small": "tn-1.webp"
+  },
+  {
+    "title": "日落之前",
+    "tag": "赛车场 · 绯红序曲",
+    "file": "02.jpg",
+    "small": "tn-2.webp"
+  },
+  {
+    "title": "前奏",
+    "tag": "霓虹棚 · 水面回声",
+    "file": "03.jpg",
+    "small": "tn-3.webp"
+  },
+  {
+    "file": "studio-Plus.jpg",
+    "title": "绯红序曲",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-V00.jpg",
+    "title": "双侧原稿",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-A.jpg",
+    "title": "休止符",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-B.jpg",
+    "title": "开幕前",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-C.jpg",
+    "title": "夜曲",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-D.jpg",
+    "title": "水面回声",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-BASE.jpg",
+    "title": "羊脂白",
+    "tag": "正交左侧 · 校样"
+  },
+  {
+    "file": "studio-Grid.jpg",
+    "title": "UV 棋盘",
+    "tag": "正交左侧 · 校样"
+  }
+]
