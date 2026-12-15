@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {course} from './drive'
+import {asset} from './config/assets'
 const pi=Math.PI, V=T.Vector3
 type Vec=[number,number,number]
 function random(seed:number){return()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}}
@@ -43,11 +44,32 @@ function office(seed:number,night:boolean,neon:boolean){
  return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:night?0xffffff:0x38302c,emissiveIntensity:night?1.66:.23,metalness:.48,roughness:.31,envMapIntensity:.25})
 }
 type Material=T.Material
-export function buildWorld(scene:T.Scene,id:string,driving:boolean){
+export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>void){
  const night=['bund','midnight','neon'].includes(id),neon=id==='neon',beach=id==='beach',studio=id==='studio'&&!driving
  const wet=night||id==='dusk'||studio,rand=random(943),root=new T.Group();root.name='Built environment '+id
  const boxes=new Map<Material,T.Matrix4[]>(),mats=new Set<Material>(),geo=new Set<T.BufferGeometry>()
  const textures=new Set<T.Texture>()
+ let disposed=false
+ // Keep generated grain when any of the measured PBR channels is unavailable.
+ const finish=(mat:T.MeshStandardMaterial,id:string,repeat=1)=>{
+  const files=['diff','nor_gl','rough'].map(p=>new T.TextureLoader().loadAsync(asset('textures/pbr/'+id+'_'+p+'.webp')))
+  Promise.allSettled(files).then(results=>{
+   for(const x of results)if(x.status==='fulfilled'){
+    if(disposed){x.value.dispose();continue}
+    textures.add(x.value);x.value.wrapS=x.value.wrapT=T.RepeatWrapping
+    x.value.repeat.set(repeat,repeat);x.value.anisotropy=4
+   }
+   if(disposed||results.some(x=>x.status==='rejected'))return
+   for(const x of [mat.map,mat.normalMap])if(x)textures.add(x)
+   const [albedo,normals,roughness]=results.map(x=>(x as PromiseFulfilledResult<T.Texture>).value)
+   albedo.colorSpace=T.SRGBColorSpace
+   mat.map=albedo;mat.normalMap=normals;mat.roughnessMap=roughness
+   if(id==='clean_asphalt'){
+    mat.color.setScalar(wet?.326:.84);mat.roughness=wet?.53:.91;mat.normalScale.setScalar(wet?.19:.58)
+   }else{mat.normalScale.setScalar(.7);mat.roughness=.975}
+   mat.needsUpdate=true;ready()
+  })
+ }
  const standard=(color:number,metalness=.18,roughness=.58)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const lamp=(color:number,intensity:number)=>new T.MeshBasicMaterial({color:new T.Color(color).multiplyScalar(intensity)})
  const steel=standard(0x465066,.72,.28),cement=standard(night?0x363b49:0xa9a7a2,.12,.79),base=standard(0x191d27,.33,.37)
@@ -102,7 +124,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean){
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(f);g.computeVertexNormals();mat.side=T.DoubleSide;add(g,mat)
   }
-  strip(-width/2,width/2,0,road)
+  finish(road,'clean_asphalt');strip(-width/2,width/2,0,road)
   for(const s of [-1,1]){
    strip(s*7.98,s*8.12,.003,white);strip(s*8.96,s*11.1,-.018,cement)
    strip(s*8.43,s*8.47,.003,night?amber:white)
@@ -135,7 +157,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean){
     c.fillStyle='#d6bf94';c.fillRect(0,0,n,n)
     for(let i=0;i<50000;i++){c.fillStyle=i%2?'#83663835':'#fffcf84a';c.fillRect(rand()*n,rand()*n,rand()*3,1)}
     for(let i=0;i<26;i++){c.beginPath();for(let j=0;j<=512;j++)c.lineTo(j,i*20+5*Math.sin(j*.0368+i*.23));c.strokeStyle='#96673422';c.stroke()}
-   });sand.repeat.set(200,200);ground.color.set(0xffffff);ground.map=sand
+   });sand.repeat.set(200,200);ground.color.set(0xffffff);ground.map=sand;finish(ground,'coast_sand_01',290)
   }
   floor(ground,-.095,1460)
   if(neon||id==='bund'){
@@ -248,7 +270,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean){
  scene.add(root)
  scene.fog=studio?null:new T.FogExp2(night?0x152039:beach?0xbacfd4:0xd3a488,night?.006:.0044)
  return {root,hideMirror(hide:boolean){if(reflector)reflector.visible=!hide},dispose(){
-  scene.remove(root);root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
+  disposed=true;scene.remove(root);root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
   reflector?.dispose();for(const m of mats){for(const x of Object.values(m))if(x instanceof T.Texture)textures.add(x);m.dispose()}
   for(const g of geo)g.dispose();for(const t of textures)t.dispose()
  }}

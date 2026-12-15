@@ -1,136 +1,228 @@
 [
   {
+    "file": "v11-G-2.jpg",
+    "small": "v11-G-2.webp",
+    "title": "绯红终章",
+    "tag": "1.1　/　原稿全车延展"
+  },
+  {
+    "file": "v11-G-4.jpg",
+    "small": "v11-G-4.webp",
+    "title": "机盖独奏",
+    "tag": "1.1　/　红幕 · 机盖"
+  },
+  {
+    "file": "v11-G-5.jpg",
+    "small": "v11-G-5.webp",
+    "title": "终止线",
+    "tag": "1.1　/　琴键 · 尾门"
+  },
+  {
+    "file": "v11-G-6.jpg",
+    "small": "v11-G-6.webp",
+    "title": "星轨",
+    "tag": "1.1　/　后三角窗贴花"
+  },
+  {
+    "file": "v11-R9.jpg",
+    "small": "v11-R9.webp",
+    "title": "驾驶席",
+    "tag": "1.1　/　象牙米 · 座舱"
+  },
+  {
+    "file": "v11-R11.jpg",
+    "small": "v11-R11.webp",
+    "title": "第二排",
+    "tag": "1.1　/　独立座与扶手"
+  },
+  {
+    "file": "v11-H-2.jpg",
+    "small": "v11-H-2.webp",
+    "title": "蓝调时刻",
+    "tag": "1.1　/　傍晚的城市"
+  },
+  {
+    "file": "v11-I-2.jpg",
+    "small": "v11-I-2.webp",
+    "title": "晴日来信",
+    "tag": "1.1　/　象牙白与蓝格"
+  },
+  {
+    "file": "v11-J-2.jpg",
+    "small": "v11-J-2.webp",
+    "title": "失忆舞台",
+    "tag": "1.1　/　黑红双面"
+  },
+  {
+    "file": "v11-R7.jpg",
+    "small": "v11-R7.webp",
+    "title": "前灯",
+    "tag": "1.1　/　灯带与投影模块"
+  },
+  {
+    "file": "v11-R8.jpg",
+    "small": "v11-R8.webp",
+    "title": "尾灯",
+    "tag": "1.1　/　点阵光导"
+  },
+  {
+    "file": "v11-R14.jpg",
+    "small": "v11-R14.webp",
+    "title": "轮辋",
+    "tag": "1.1　/　原厂轮组"
+  },
+  {
+    "file": "studio-G.jpg",
+    "title": "绯红终章",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-V00.jpg",
+    "title": "双侧原稿",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-H.jpg",
+    "title": "蓝调时刻",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-I.jpg",
+    "title": "晴日来信",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-J.jpg",
+    "title": "失忆舞台",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-Plus.jpg",
+    "title": "绯红序曲",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-A.jpg",
+    "title": "休止符",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-B.jpg",
+    "title": "开幕前",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-C.jpg",
+    "title": "夜曲",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-D.jpg",
+    "title": "水面回声",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-E.jpg",
+    "title": "月光变奏",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-F.jpg",
+    "title": "朱印",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-BASE.jpg",
+    "title": "羊脂白",
+    "tag": "1.1　/　正交校样"
+  },
+  {
+    "file": "studio-Grid.jpg",
+    "title": "UV 棋盘",
+    "tag": "1.1　/　正交校样"
+  },
+  {
     "title": "折光",
-    "tag": "外滩 · 夜曲",
+    "tag": "1.0　/　外滩 · 夜曲",
     "file": "01.jpg",
     "small": "tn-1.webp"
   },
   {
     "title": "日落之前",
-    "tag": "赛车场 · 绯红序曲",
+    "tag": "1.0　/　赛车场 · 绯红序曲",
     "file": "02.jpg",
     "small": "tn-2.webp"
   },
   {
     "title": "前奏",
-    "tag": "霓虹棚 · 水面回声",
+    "tag": "1.0　/　霓虹棚 · 水面回声",
     "file": "03.jpg",
     "small": "tn-3.webp"
   },
   {
     "title": "侧幕",
-    "tag": "夜场 · 开幕前",
+    "tag": "1.0　/　夜场 · 开幕前",
     "file": "04.jpg",
     "small": "tn-4.webp"
   },
   {
     "title": "浪潮",
-    "tag": "海滩 · 休止符",
+    "tag": "1.0　/　海滩 · 休止符",
     "file": "05.jpg",
     "small": "tn-5.webp"
   },
   {
     "title": "天光",
-    "tag": "白棚 · 羊脂白",
+    "tag": "1.0　/　白棚 · 羊脂白",
     "file": "06.jpg",
     "small": "tn-6.webp"
   },
   {
     "title": "红与黑",
-    "tag": "夜景 · 绯红序曲",
+    "tag": "1.0　/　夜景 · 绯红序曲",
     "file": "07.jpg",
     "small": "tn-7.webp"
   },
   {
     "title": "掌心",
-    "tag": "门板 · 原稿 01",
+    "tag": "1.0　/　门板 · 原稿 01",
     "file": "08.jpg",
     "small": "tn-8.webp"
   },
   {
     "title": "尾声",
-    "tag": "落日 · 夜曲",
+    "tag": "1.0　/　落日 · 夜曲",
     "file": "09.jpg",
     "small": "tn-9.webp"
   },
   {
     "title": "昼夜分界",
-    "tag": "月夜 · 开幕前",
+    "tag": "1.0　/　月夜 · 开幕前",
     "file": "10.jpg",
     "small": "tn-10.webp"
   },
   {
     "title": "同一视线",
-    "tag": "驾驶席 · 绯红序曲",
+    "tag": "1.0　/　驾驶席 · 绯红序曲",
     "file": "11.jpg",
     "small": "tn-11.webp"
   },
   {
     "title": "签名",
-    "tag": "机盖 · 绯红序曲",
+    "tag": "1.0　/　机盖 · 绯红序曲",
     "file": "12.jpg",
     "small": "tn-12.webp"
   },
   {
     "title": "月光变奏",
-    "tag": "外滩 · 深蓝与香槟金",
+    "tag": "1.0　/　外滩 · 深蓝与香槟金",
     "file": "13.jpg",
     "small": "tn-13.webp"
   },
   {
     "title": "朱印",
-    "tag": "夕阳 · 朱砂与象牙白",
+    "tag": "1.0　/　夕阳 · 朱砂与象牙白",
     "file": "14.jpg",
     "small": "tn-14.webp"
-  },
-  {
-    "file": "studio-Plus.jpg",
-    "title": "绯红序曲",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-V00.jpg",
-    "title": "双侧原稿",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-A.jpg",
-    "title": "休止符",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-B.jpg",
-    "title": "开幕前",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-C.jpg",
-    "title": "夜曲",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-D.jpg",
-    "title": "水面回声",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-E.jpg",
-    "title": "月光变奏",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-F.jpg",
-    "title": "朱印",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-BASE.jpg",
-    "title": "羊脂白",
-    "tag": "正交左侧 · 校样"
-  },
-  {
-    "file": "studio-Grid.jpg",
-    "title": "UV 棋盘",
-    "tag": "正交左侧 · 校样"
   }
 ]

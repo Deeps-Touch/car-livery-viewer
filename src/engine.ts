@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {route} from './route'
 import {cockpit} from './cockpit'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -42,6 +43,19 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  c.fillStyle=g;c.fillRect(0,0,8,1024)})
  scene.background=bg
  const shadow=contact();vehicle.add(shadow)
+ const trackmap=route(el),brakes=new Set<T.MeshStandardMaterial>()
+ const fronts=[-1,1].map(k=>{
+  const t=new T.SpotLight(0xe1eeff,0,42,Math.PI*.143,.72,1.4)
+  t.position.set(-2.595,.934,.735*k);t.target.position.set(-15,-1.07,k*1.97)
+  vehicle.add(t,t.target);return t
+ })
+ const tail=new T.PointLight(0xff0b12,0,3.15,1.8);tail.position.set(2.77,.45,0);vehicle.add(tail)
+ const cabin=(id:string)=>['driver','middle','third','lounge'].includes(id)
+ const compact=innerWidth<760||renderer.capabilities.maxTextureSize<4096
+ let windows=true
+ function windowArt(){
+  for(const o of Object.values(byName))if(o.name.startsWith('Vinyl_'))o.visible=windows&&!['BASE','V00','Grid'].includes(current.id)&&!!current.map
+ }
  let world:ReturnType<typeof buildWorld>|undefined,q=parked(),sampleAt=0,refresh=true
  const probeRT=new T.WebGLCubeRenderTarget(innerWidth<740?96:192,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const probe=new T.CubeCamera(.18,1000,probeRT)
@@ -56,12 +70,12 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  const resize=()=>{
   const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return
   renderer.setPixelRatio(Math.min(devicePixelRatio,w<720?1.55:1.9));renderer.setSize(w,h,false);camera.aspect=w/h
-  camera.fov=mode==='walk'?66:view==='driver'?73:view==='chase'?53:T.MathUtils.radToDeg(2*Math.atan(Math.max(.182,.329/camera.aspect)))
+  camera.fov=mode==='walk'?66:view==='driver'?73:cabin(view)?78:view==='chase'?53:T.MathUtils.radToDeg(2*Math.atan(Math.max(.182,.329/camera.aspect)))
   camera.updateProjectionMatrix();lens.copy(camera,false);awake()
  }
  const ro=new ResizeObserver(resize);ro.observe(el)
  function rebuild(){
-  world?.dispose();world=buildWorld(scene,preset.id,mode==='ride')
+  world?.dispose();world=buildWorld(scene,preset.id,mode==='ride',()=>{refresh=true;awake()})
   scene.background=preset.id==='studio'&&mode!=='ride'?bg:(env??bg)
   scene.backgroundIntensity=preset.id==='neon'?.078:preset.sky;refresh=true;awake()
  }
@@ -96,16 +110,27 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  async function livery(l:Livery,color=l.baseColor){
   current=l;tint=color;const req=++paintID
   try{
-   const map=l.map?await texture(l.map):null
+   const file=compact?l.map?.replace('textures/livery/','textures/mobile/'):l.map
+   const map=file?await texture(file):null
    if(req!==paintID||dead)return
+   windowArt()
+   if(file&&maps.has(file)){const entry=maps.get(file)!;maps.delete(file);maps.set(file,entry)}
+   for(const [k,v] of maps){
+    if(maps.size<=(compact?2:4))break
+    if(k!==file){maps.delete(k);v.then(t=>t.dispose()).catch(()=>null)}
+   }
    for(const m of paints){m.color.set(color);m.map=map;m.metalness=l.metalness??.19;m.roughness=l.roughness??.245;m.needsUpdate=true}
    awake()
   }catch{onError('贴图加载失败，请检查资源地址或重试。')}
  }
  function go(id:string,instant=false){
-  view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=id!=='driver'&&mode!=='walk'
-  if(id==='driver'||mode==='walk'){
-   targetEye=undefined;camera.position.fromArray(id==='driver'?p.eye:[-3.95,1.59,3.12]);yaw=id==='driver'?-.084:-2.473;pitch=id==='driver'?-.244:-.16
+  view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=!cabin(id)&&mode!=='walk'
+  if(cabin(id)||mode==='walk'){
+   targetEye=undefined;camera.position.fromArray(cabin(id)?p.eye:[-3.95,1.59,3.12])
+   if(cabin(id)){
+    const d=new V().fromArray(p.at).sub(camera.position)
+    yaw=Math.atan2(d.z,-d.x);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
+   }else{yaw=-2.473;pitch=-.16}
   }else{
    targetEye=new V().fromArray(p.eye);targetAt.fromArray(p.at)
    if(instant||camera.position.length()<2||camera.position.distanceTo(controls.target)<1.7){camera.position.copy(targetEye);controls.target.copy(targetAt);targetEye=undefined;controls.update()}
@@ -114,7 +139,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  }
  function setMode(m:Mode){
   const change=(mode==='ride')!==(m==='ride')
-  pressed.clear();mode=m;q=parked();vehicle.position.set(0,0,0);vehicle.rotation.y=0
+  pressed.clear();mode=m;trackmap.reset(m==='ride');q=parked();vehicle.position.set(0,0,0);vehicle.rotation.y=0
   if(!renderer.xr.isPresenting){rig.position.set(0,0,0);rig.rotation.y=0}
   velocity=turn=spin=travel=manual=lastSpeed=0;speed(0);if(change&&env)rebuild()
   go(m==='ride'?'chase':'front',true);awake()
@@ -162,6 +187,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    const ch=byName.Chassis_Sprung
    if(ch){ch.position.y=q.heave;ch.rotation.x=q.roll;ch.rotation.z=q.pitch}
    if(view==='driver'&&!renderer.xr.isPresenting)camera.position.y=1.45+q.heave
+   trackmap.draw(q,dt)
    const kph=Math.round(velocity*3.6);if(kph!==lastSpeed){lastSpeed=kph;speed(kph)}
   }else{
    turn+=(manual*.49-turn)*(1-Math.exp(-10*dt));const ch=byName.Chassis_Sprung
@@ -171,10 +197,14 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    if(byName['Wheel_'+id])byName['Wheel_'+id].rotation.z=spin
    if(id[0]==='F'&&byName['Steer_'+id])byName['Steer_'+id].rotation.y=turn
   }
-  if(byName.SteeringWheel)byName.SteeringWheel.rotation.set(-turn*5.9,0,.215,'ZXY')
+  if(byName.SteeringWheel)byName.SteeringWheel.rotation.set(turn*5.9,0,.215,'ZXY')
   if(!(dirty>0||auto||mode!=='orbit'||Math.abs(manual*.49-turn)>.001||renderer.xr.isPresenting))return
+  const night=['neon','bund','midnight'].includes(preset.id),braking=mode==='ride'&&(pressed.has('Space')||forward*q.speed<0)
+  for(const light of fronts)light.intensity=night?49:0
+  for(const m of brakes)m.emissiveIntensity=braking?6:night?2.82:1.46
+  tail.intensity=braking?3.85:night?.67:0
   if(refresh||q.metres-sampleAt>(innerWidth<740?45:22))reflect()
-  world?.hideMirror(view==='driver'||renderer.xr.isPresenting)
+  world?.hideMirror(cabin(view)||renderer.xr.isPresenting)
   if(view==='driver'||frame%10===0||dirty>12){
    dash?.display(mode==='ride'?Math.round(Math.abs(velocity)*3.6):0,travel,current.id==='Custom'?'自选涂装':current.name,preset.name,preset.hdr)
   }
@@ -190,6 +220,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    byName[o.name]=o
    if(!(o instanceof T.Mesh))return
    const m=o.material as T.MeshStandardMaterial
+   if(m.name==='Tail guide')brakes.add(m)
    if(assets.materialNames.includes(m.name)||assets.meshPattern.test(o.name)||assets.meshNames.includes(o.name)){o.material=physical;paints.add(physical)}
    else if(/glass|Windscreen/i.test(m.name)){m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.opacity=m.name==='Windscreen'?.46:.8;m.roughness=.145;m.envMapIntensity=.24;o.renderOrder=3}
    else if(/Obsidian|Optical housing/.test(m.name)){m.roughness=.285;m.envMapIntensity=.32}else if(m.name==='Daylight LED'||m.name==='Ruby LED'){m.emissiveIntensity=1.65}
@@ -198,11 +229,12 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   await livery(current,tint);vehicle.add(model);awake();notify('')
   if(!paints.size)onError('模型已加载，但配置中未匹配到车漆。')
   const pending=liveries.filter(l=>l.map&&l.id!=='Grid'&&l.id!==current.id)
-  if(navigator.hardwareConcurrency>=6&&innerWidth>720)for(const l of pending.slice(0,4)){if(dead)break;await texture(l.map!).catch(()=>null)}
+  if(!compact&&navigator.hardwareConcurrency>=6)for(const l of pending.slice(0,2)){if(dead||maps.size>=3)break;await texture(l.map!).catch(()=>null)}
  },e=>notify(e.total?'模型加载中  '+Math.min(99,Math.round(e.loaded/e.total*100))+'%':'正在载入华境 S'),()=>onError('车辆加载失败，请检查网络或模型文件。'))
  renderer.setAnimationLoop(update)
  let activeURL=''
  return {environment,livery,go,setMode,
+  vinyl:(enabled:boolean)=>{windows=enabled;windowArt();awake()},
   preview:async(file:File)=>{
    if(activeURL){const old=activeURL;maps.get(old)?.then(t=>t.dispose()).catch(()=>null);maps.delete(old);URL.revokeObjectURL(old)}
    activeURL=URL.createObjectURL(file);await livery({...liveries[0],id:'Custom',map:activeURL})
@@ -219,7 +251,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    session.addEventListener('end',()=>{rig.position.set(0,0,0);rig.rotation.y=0;setMode('orbit')})
    await renderer.xr.setSession(session)
   },
-  destroy:()=>{world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
+  destroy:()=>{trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
    window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear)
    scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();renderer.dispose();canvas.remove()}
  }

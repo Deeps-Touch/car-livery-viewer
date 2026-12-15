@@ -16,7 +16,7 @@ export function cockpit(parent:T.Object3D){
  pane(b.tex,-.736,1.135,-.041,.411,.222)
  const rear=new T.WebGLRenderTarget(448,132,{depthBuffer:true})
  rear.texture.colorSpace=T.SRGBColorSpace;rear.texture.repeat.x=-1;rear.texture.offset.x=1
- const screen=pane(rear.texture,-.681,1.51,0,.232,.067)
+ const screen=pane(rear.texture,-.505,1.493,0,.232,.067)
  const camera=new T.PerspectiveCamera(21,448/132,.04,255)
  const roadTrip=new Image();roadTrip.crossOrigin='anonymous'
  let kph=-1,dist=-1,place='',plate='',lastTime='',prevView='',tick=0

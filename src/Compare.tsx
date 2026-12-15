@@ -3,10 +3,10 @@ import {asset,liveries} from './config/assets'
 import {Download,ArrowRight,ArrowLeftRight} from 'lucide-react'
 type Score={score?:string,keep?:string,edit?:string}
 const store='huajingS.review.v1'
-const sources:Record<string,string>={A:'PI_040',B:'PI_056',C:'PI_035',D:'PI_017',E:'PI_035',F:'PI_040',Plus:'原稿',V00:'原稿',BASE:'原厂',Grid:'棋盘'}
+const sources:Record<string,string>={G:'原稿 + PI_059',H:'PI_003',I:'PI_036',J:'PI_059 / 061',A:'PI_040',B:'PI_056',C:'PI_035',D:'PI_017',E:'PI_035',F:'PI_040',Plus:'原稿',V00:'原稿',BASE:'原厂',Grid:'棋盘'}
 const initial=():Record<string,Score>=>{try{return JSON.parse(localStorage.getItem(store)||'{}')||{}}catch{return {}}}
 export function Compare({idx,open}:{idx:number,open:(i:number)=>void}){
- const [pair,setPair]=useState([idx,idx===7?0:7]),[angle,view]=useState(0),[data,save]=useState(initial),[alert,message]=useState('')
+ const [pair,setPair]=useState([idx,idx===0?1:0]),[angle,view]=useState(0),[data,save]=useState(initial),[alert,message]=useState('')
  const [cycle,round]=useState(''),[pic,subject]=useState(''),[min,threshold]=useState(''),[large,zoom]=useState('')
  const filtered=liveries.map((l,i)=>({l,i})).filter(({l})=>(!cycle||l.code.startsWith(cycle))&&(!pic||sources[l.id]===pic)&&(!min||Number(data[l.id]?.score||0)>=Number(min)))
  function update(id:string,v:Score){
@@ -39,7 +39,7 @@ export function Compare({idx,open}:{idx:number,open:(i:number)=>void}){
  {(['keep','edit'] as const).map((k,j)=><label className="feedback" key={k}>{j?'想修改':'想保留'}<input aria-label={l.name+(j?'想修改':'想保留')} value={d[k]||''} maxLength={600} placeholder={j?'例如，门把手附近的装饰再少一点':'例如，保留后门的脸部比例'} onChange={e=>update(l.id,{[k]:e.target.value})}/></label>)}
  </article>})}</div>
  <div className="filters"><strong>替换右侧方案</strong>
- <select aria-label="轮次" value={cycle} onChange={e=>round(e.target.value)}><option value="">全部轮次</option><option value="V00">原稿与延展</option><option value="01">第一轮</option><option value="02">第二轮</option></select>
+ <select aria-label="轮次" value={cycle} onChange={e=>round(e.target.value)}><option value="">全部轮次</option><option value="V00">原稿与延展</option><option value="01">第一轮</option><option value="02">第二轮</option><option value="03">第三轮</option></select>
  <select aria-label="主图" value={pic} onChange={e=>subject(e.target.value)}><option value="">全部主图</option>{[...new Set(Object.values(sources))].map(p=><option key={p}>{p}</option>)}</select>
  <select aria-label="最低评分" value={min} onChange={e=>threshold(e.target.value)}><option value="">全部评分</option>{Array.from({length:10},(_,k)=><option key={k} value={k+1}>{k+1} 分及以上</option>)}</select></div>
  <div className="picks">{filtered.map(({l,i})=><button aria-pressed={i===pair[1]} onClick={()=>setPair([pair[0],i])} key={l.id}><img alt="" src={asset('thumbs/'+l.id+'.webp')}/>{l.name}　{data[l.id]?.score||'–'}</button>)}{!filtered.length&&<p>暂无匹配方案，可放宽筛选条件。</p>}</div>

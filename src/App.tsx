@@ -28,7 +28,7 @@ function App(){
  useEffect(()=>{try{api.current=createViewer(host.current!,status,(m)=>{warn(m);status('');if(m.startsWith('车辆'))failed(true)},speed)}catch{failed(true);status('');warn('WebGL 2 未启动，已切换至静态车图。')}
  const f=()=>expand(!!document.fullscreenElement);document.addEventListener('fullscreenchange',f)
  return()=>{api.current?.destroy();document.removeEventListener('fullscreenchange',f)}},[])
- const [custom,setCustom]=useState('')
+ const [custom,setCustom]=useState(''),[vinyl,vinylOn]=useState(true)
  useEffect(()=>{if(page===0)stage.current?.querySelector('.swatches button[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})},[idx,page])
  function visit(i:number){
   location.hash=['preview','gallery','review'][i];setPage(i);window.scrollTo(0,0)
@@ -46,12 +46,12 @@ function App(){
   }
   window.addEventListener('keydown',keys);return()=>window.removeEventListener('keydown',keys)
  },[angle,page,mode,env])
- function rotate(){if(angle==='driver'||mode!=='orbit'){setMode('orbit');go('front')}api.current?.rotate(!auto);setAuto(!auto)}
+ function rotate(){if(['driver','middle','third','lounge'].includes(angle)||mode!=='orbit'){setMode('orbit');go('front')}api.current?.rotate(!auto);setAuto(!auto)}
  function tune(a:number,b:number){setLum(a);setSun(b);api.current?.setLight(a,b)}
  async function toggle(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen()}catch{warn('浏览器未允许全屏。')}}
  const l=liveries[idx],dark=env!==0&&!fail
  return <div className="app">
- <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室</span></div>
+ <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室　1.1</span></div>
  <nav>{['3D 预览','渲染图','对比'].map((n,i)=><button key={n} onClick={()=>visit(i)} aria-pressed={page===i}>{i===2?<Columns2/>:i===1?<Images/>:<Box/>}{n}</button>)}</nav>
  <div className="actions">{page===0&&<><button className="icon" title="沉浸式 VR" onClick={async()=>{try{await api.current?.vr()}catch(e){setVr((e as Error).message+' 请连接头显，开启 OpenXR 后在 HTTPS 或 localhost 重试。')}}}><Glasses/></button><button className="primary" disabled={fail} onClick={()=>api.current?.save()} title="导出当前视角 PNG"><Camera/><span>保存截图</span></button></>}</div></header>
  <div className="studio" ref={stage} hidden={page!==0}>
@@ -59,7 +59,7 @@ function App(){
  <div className="webgl" ref={host}/>{fail&&<img className="fallback" alt={l.name} src={asset('thumbs/'+l.id+'-hero.webp')}/>}
  <div className="caption"><div className="kicker"><i/>{custom?'LOCAL　/　仅在本机':l.code+'　/　'+l.subtitle}</div><h1>{custom|| (l.id==='BASE'?paints[color][0]:l.name)}</h1><div className="meta">{custom?'本地 UV 试贴':l.id==='BASE'?'原厂色 · 车身对照':l.id==='Grid'?'UV 分区检查':'丰川祥子　×　华境 S'}</div></div>
  <div className="toolgroup"><button className="icon" title="重置视角" onClick={()=>{setMode('orbit');go('front');tune(1,0);setSteer(0);api.current?.steer(0)}}><RotateCcw/></button><button className="icon" aria-pressed={auto} title="自动环绕" onClick={rotate}>{auto?<Pause/>:<Rotate3d/>}</button><button title="调整灯光和转向" className="icon" aria-pressed={settings} onClick={()=>panel(!settings)}><SlidersHorizontal/></button><button className="icon" title="全屏" onClick={toggle}>{full?<Minimize/>:<Maximize/>}</button></div>
- {settings&&<section className="settings"><div className="row"><strong>光照与转向</strong><button aria-label="关闭调整" onClick={()=>panel(false)}><X/></button></div>{[['亮度',lum,.4,1.95],['光源方位',sun,-3.14,3.14],['方向盘',steer,-1,1]].map(([n,v,m,x],i)=><label key={n}>{n}<input type="range" value={v} min={m} max={x} step=".01" onChange={e=>{let a=+e.target.value;i===0?tune(a,sun):i===1?tune(lum,a):(setSteer(a),api.current?.steer(a))}}/><output>{(+v).toFixed(2)}</output></label>)}<button onClick={()=>{tune(1,0);setSteer(0);api.current?.steer(0)}}>恢复默认</button><div className="upload"><label>试贴本机图片<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return
+ {settings&&<section className="settings"><div className="row"><strong>光照与转向</strong><button aria-label="关闭调整" onClick={()=>panel(false)}><X/></button></div>{[['亮度',lum,.4,1.95],['光源方位',sun,-3.14,3.14],['方向盘',steer,-1,1]].map(([n,v,m,x],i)=><label key={n}>{n}<input type="range" value={v} min={m} max={x} step=".01" onChange={e=>{let a=+e.target.value;i===0?tune(a,sun):i===1?tune(lum,a):(setSteer(a),api.current?.steer(a))}}/><output>{(+v).toFixed(2)}</output></label>)}<button onClick={()=>{tune(1,0);setSteer(0);api.current?.steer(0)}}>恢复默认</button><button aria-pressed={vinyl} onClick={()=>{api.current?.vinyl(!vinyl);vinylOn(!vinyl)}}>后三角窗贴花　{vinyl?'显示':'隐藏'}</button><div className="upload"><label>试贴本机图片<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return
  try{const b=await createImageBitmap(f);const valid=b.width===b.height&&b.width<=4096;b.close();if(!valid)throw Error()
  warn('');setCustom(f.name.slice(0,16));await api.current?.preview(f);panel(false)
  }catch{warn('请选择 4096 像素以内的正方形 UV 图。')}}}/></label><a download href={asset('textures/UV_Outline.svg')}>下载 UV 模板</a></div></section>}
@@ -70,8 +70,9 @@ function App(){
  {!custom&&l.id==='BASE'&&<div className="paints">{paints.map(([n,col],i)=><button aria-label={n} key={n} title={n} aria-pressed={i===color} style={{background:col}} onClick={()=>{setColor(i);api.current?.livery(l,col)}}/>)}</div>}
  <div className="modes">{(['orbit','walk','ride'] as const).map((m,i)=><button aria-pressed={mode===m} key={m} onClick={()=>setMode(m)}>{[<Move3d/>,<Footprints/>,<CarFront/>][i]}{['环视','步行','试驾'][i]}</button>)}</div>
  {mode!=='orbit'&&<div className="drive"><strong>{mode==='ride'?(km<0?'R  ':'D  ')+Math.abs(km)+' km/h':'步行'}</strong><span>{mode==='ride'?'W 前进 · S 倒车 · A / D 转向 · 空格刹车 · C 切视角 · R 复位':'W A S D 移动 · 拖动视线'}</span><div>{(mode==='ride'?['KeyA','KeyW','KeyS','KeyD','Space']:['KeyA','KeyW','KeyS','KeyD']).map((k,i)=><button key={k} aria-label={['左','前','后','右','制动'][i]} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.hold(k,true)}} onLostPointerCapture={()=>api.current?.hold(k,false)}>{[<ArrowLeft/>,<ArrowUp/>,<ArrowDown/>,<ArrowRight/>,'刹'][i]}</button>)}</div></div>}
- <div className="angles">{views.map(v=><button key={v.id} aria-pressed={angle===v.id&&mode!=='walk'} onClick={()=>go(v.id)}>{v.name}</button>)}</div>
- {mode==='orbit'&&<div className="hint"><Mouse/>拖动旋转 · 滚轮缩放 · 右键平移</div>}
+ <div className="angles">{views.filter(v=>!['middle','third','lounge'].includes(v.id)).map(v=><button key={v.id} aria-pressed={angle===v.id&&mode!=='walk'} onClick={()=>go(v.id)}>{v.name}</button>)}</div>
+ {mode==='orbit'&&['driver','middle','third','lounge'].includes(angle)&&<div className="interiorTabs">{views.filter(v=>['driver','middle','third','lounge'].includes(v.id)).map(v=><button key={v.id} onClick={()=>go(v.id)} aria-pressed={v.id===angle}>{v.name}</button>)}</div>}
+ {mode==='orbit'&&<div className="hint"><Mouse/>{['driver','middle','third','lounge'].includes(angle)?'拖动环顾座舱':'拖动旋转 · 滚轮缩放 · 右键平移'}</div>}
  </main>
  <footer><div className="foot-title"><strong>车身涂装</strong><span>{String(idx+1).padStart(2,'0')} / {String(liveries.length).padStart(2,'0')}</span><div/><button title="上一款" onClick={()=>select((idx+liveries.length-1)%liveries.length)}><ChevronLeft/></button><button title="下一款" onClick={()=>select((idx+1)%liveries.length)}><ChevronRight/></button></div>
  <div className="swatches">{liveries.map((v,i)=><button key={v.id} aria-pressed={!custom&&idx===i} onClick={e=>{select(i);e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}}><div><img src={asset('thumbs/'+v.id+'.webp')} alt=""/>{!custom&&idx===i&&<b><Check/></b>}</div><span>{v.name}</span></button>)}</div></footer>

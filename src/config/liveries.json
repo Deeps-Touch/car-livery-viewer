@@ -1,11 +1,11 @@
 [
   {
-    "id": "Plus",
-    "name": "绯红序曲",
-    "code": "V00+",
-    "subtitle": "原稿延展",
-    "color": "#bd122e",
-    "map": "textures/livery/Plus.webp",
+    "id": "G",
+    "name": "绯红终章",
+    "code": "V00 R2",
+    "subtitle": "原稿全车延展",
+    "color": "#ba132c",
+    "map": "textures/livery/G.webp",
     "baseColor": "#ffffff",
     "metalness": 0.19,
     "roughness": 0.245
@@ -17,6 +17,50 @@
     "subtitle": "原稿试贴",
     "color": "#751424",
     "map": "textures/livery/V00.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "H",
+    "name": "蓝调时刻",
+    "code": "03 A",
+    "subtitle": "暮色与天际线",
+    "color": "#753b69",
+    "map": "textures/livery/H.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "I",
+    "name": "晴日来信",
+    "code": "03 B",
+    "subtitle": "格纹与猫耳",
+    "color": "#a7cce9",
+    "map": "textures/livery/I.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "J",
+    "name": "失忆舞台",
+    "code": "03 C",
+    "subtitle": "红幕与剪影",
+    "color": "#b20119",
+    "map": "textures/livery/J.webp",
+    "baseColor": "#ffffff",
+    "metalness": 0.19,
+    "roughness": 0.245
+  },
+  {
+    "id": "Plus",
+    "name": "绯红序曲",
+    "code": "V00+",
+    "subtitle": "原稿延展",
+    "color": "#bd122e",
+    "map": "textures/livery/Plus.webp",
     "baseColor": "#ffffff",
     "metalness": 0.19,
     "roughness": 0.245

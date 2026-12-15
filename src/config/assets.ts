@@ -16,7 +16,10 @@ export const views=[
  {id:'close',name:'细节',eye:[-.72,1.45,4.05],at:[.27,.91,.76]},
  {id:'top',name:'俯视',eye:[-3.5,8.7,.005],at:[-.2,.8,0]},
  {id:'chase',name:'跟车',eye:[7.53,3.02,0],at:[-2,.86,0]},
- {id:'driver',name:'主驾',eye:[-.154,1.45,.433],at:[-2,.918,.278]}
+ {id:'driver',name:'主驾',eye:[-.154,1.45,.433],at:[-2,.979,.278]},
+ {id:'middle',name:'二排',eye:[.704,1.428,.02],at:[-1.45,1.074,.029]},
+ {id:'third',name:'三排',eye:[1.48,1.398,-.153],at:[-.96,1.035,.1]},
+ {id:'lounge',name:'座椅',eye:[.066,1.434,.325],at:[.639,1.013,-.156]}
 ]
 export const modes=['orbit','walk','ride'] as const
 export type Mode=typeof modes[number]
