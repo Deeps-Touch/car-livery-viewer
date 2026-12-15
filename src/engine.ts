@@ -4,6 +4,7 @@ import {cabin} from './config/assets'
 import {route} from './route'
 import {cockpit} from './cockpit'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {parked,advance} from './drive'
@@ -247,8 +248,8 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   dirty--;frame++;if(!renderer.xr.isPresenting)lens.copy(camera,false);renderer.render(scene,lens)
  }
  go('front',true);environment(scenes[0])
- const loader=new GLTFLoader()
- loader.load(asset(assets.model),async g=>{
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+ loader.load(asset(compact?assets.mobileModel:assets.model),async g=>{
   if(dead)return
   model=g.scene;const physical=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.24,metalness:.2,clearcoat:1,clearcoatRoughness:.178,side:T.DoubleSide})
   model.traverse(o=>{
@@ -262,6 +263,8 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
 
    else if(/Obsidian|Optical housing/.test(m.name)){m.roughness=.285;m.envMapIntensity=.32}else if(m.name==='Daylight LED'||m.name==='Ruby LED'){m.emissiveIntensity=1.65}
   })
+  const missing=['Door_FL','Door_FR','Door_RL','Door_RR','Glass_FL','Glass_FR','Glass_RL','Glass_RR','Shade','Hatch','Bonnet'].filter(k=>!byName[k])
+  if(missing.length){onError('车辆组件版本不匹配，请点此重载最新车模。');return}
   if(byName.Cabin)dash=cockpit(byName.Cabin)
   await livery(current,tint);vehicle.add(model);renderer.shadowMap.needsUpdate=true;refresh=true;awake();notify('')
   if(!paints.size)onError('模型已加载，但配置中未匹配到车漆。')

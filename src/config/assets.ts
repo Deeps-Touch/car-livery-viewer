@@ -3,7 +3,7 @@ export const liveries=list
 export type Livery=typeof list[number]
 export const assets={
   root: (import.meta.env.VITE_ASSET_BASE || import.meta.env.BASE_URL).replace(/\/?$/,'/'),
-  model:'models/car.glb',
+  model:'models/car.glb?v=1216-0338',mobileModel:'models/car-mobile.glb?v=1216-0338',
   materialNames:['Body_Paint'], meshNames:['Body_Hood','Body_Tail','Body_Front'], meshPattern:/^Body_(Side|Sail|Roof|Spoiler|D_pillar)/i,
 }
 export const asset=(file:string)=>/^https?:/.test(file)?file:assets.root+file

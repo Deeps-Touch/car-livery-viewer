@@ -57,7 +57,7 @@ function App(){
  async function toggle(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen()}catch{warn('浏览器未允许全屏。')}}
  const l=liveries[idx],dark=env!==0&&!fail
  return <div className="app">
- <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室　1.2</span></div>
+ <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室　1.2.1</span></div>
  <nav>{['3D 预览','渲染图','对比'].map((n,i)=><button key={n} onClick={()=>visit(i)} aria-pressed={page===i}>{i===2?<Columns2/>:i===1?<Images/>:<Box/>}{n}</button>)}</nav>
  <div className="actions">{page===0&&<><button className="icon" title="沉浸式 VR" onClick={async()=>{try{await api.current?.vr()}catch(e){setVr((e as Error).message+' 请连接头显，开启 OpenXR 后在 HTTPS 或 localhost 重试。')}}}><Glasses/></button><button className="primary" disabled={fail} onClick={()=>api.current?.save()} title="导出当前视角 PNG"><Camera/><span>保存截图</span></button></>}</div></header>
  <div className="studio" ref={stage} hidden={page!==0}>
@@ -86,5 +86,7 @@ function App(){
  </div>{page===1&&<Gallery/>}{page===2&&<Compare idx={idx} open={i=>{select(i);visit(0);setMode('orbit');go('front')}}/>}
  </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+const appRoot=createRoot(document.getElementById('root')!)
+appRoot.render(<App/>)
+if(import.meta.hot)import.meta.hot.dispose(()=>appRoot.unmount())
 

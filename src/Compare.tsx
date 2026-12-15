@@ -30,7 +30,7 @@ export function Compare({idx,open}:{idx:number,open:(i:number)=>void}){
   }catch{message('未能读取记录，请选择本页导出的 JSON。')}
  }
  return <div className="gallery compare"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 DESIGN REVIEW</small><h1>同角度对比</h1></div><button className="primary" onClick={download}><Download/>导出评审</button></div>
- <div className="compare-tabs">{['左侧','右侧','前斜','后斜'].map((n,i)=><button key={n} aria-pressed={i===angle} onClick={()=>view(i)}>{n}</button>)}<button title="交换位置" onClick={()=>setPair([pair[1],pair[0]])}><ArrowLeftRight/></button></div>
+ <div className="compare-tabs">{['左侧','右侧','前斜','后斜','机盖','尾门','后三角窗'].map((n,i)=><button key={n} aria-pressed={i===angle} onClick={()=>view(i)}>{n}</button>)}<button title="交换位置" onClick={()=>setPair([pair[1],pair[0]])}><ArrowLeftRight/></button></div>
  <div className="duo">{pair.map((i,n)=>{
  const l=liveries[i],d=data[l.id]||{}
  return <article key={n}><div className="row"><select aria-label={'方案 '+(n+1)} value={i} onChange={e=>setPair(pair.map((v,k)=>k===n?+e.target.value:v))}>{liveries.map((v,k)=><option key={v.id} value={k}>{v.code}　{v.name}</option>)}</select><button onClick={()=>open(i)}>进入 3D <ArrowRight/></button></div>
