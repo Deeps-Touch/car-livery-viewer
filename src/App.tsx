@@ -22,13 +22,13 @@ function Gallery(){
  const gallery=section==='全部'?archive:archive.filter(p=>p.group===section)
  const [n,set]=useState(-1),photo=gallery[n]
  const [cut,choose]=useState(0)
- const film=[{title:'绯红终章',src:'finale',poster:'finale',copy:'从轮毂切到桥面，绯红涂装掠过一排排桥灯。六个镜头，三百六十帧。'},{title:'绯红序曲',src:'crimson',poster:'poster',copy:'一道红光掠过机盖，镜头贴着车门移向人物侧脸。日落之后，沿江而行。'}][cut]
+ const film=[{title:'群青回响',src:'cobalt',poster:'cobalt',copy:'从开门到落座，再跟随群青色的车身驶过江面。七个镜头，三百六十帧。'},{title:'绯红终章',src:'finale',poster:'finale',copy:'从轮毂切到桥面，绯红涂装掠过一排排桥灯。六个镜头，三百六十帧。'},{title:'绯红序曲',src:'crimson',poster:'poster',copy:'一道红光掠过机盖，镜头贴着车门移向人物侧脸。日落之后，沿江而行。'}][cut]
  const jump=(dir:number)=>set(v=>(v+dir+gallery.length)%gallery.length)
  useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')set(-1);if(n>=0&&e.key==='ArrowLeft')jump(-1);if(n>=0&&e.key==='ArrowRight')jump(1)};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[n,section])
  return <div className="gallery"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 STILL SERIES</small><h1>光影档案</h1></div><em>{String(gallery.length).padStart(2,'0')}　幅作品</em></div>
  <section className="film" id="film">
  <video key={film.src} controls playsInline preload="none" poster={asset('film/'+film.poster+'.jpg')} src={asset('film/'+film.src+'.mp4')} aria-label={film.title+'，十五秒宽银幕短片'}/>
- <div><div className="cuts">{['02　终章','01　序曲'].map((title,i)=><button key={title} aria-pressed={cut===i} onClick={()=>choose(i)}>{title}</button>)}</div><h2>{film.title}</h2><p>{film.copy}</p><span>00:15　 /　 24 FPS　 /　 2.35∶1</span><a href={asset('film/'+film.src+'.mp4')} download={film.title+'.mp4'}><Download/>下载短片</a></div>
+ <div><div className="cuts">{['03　群青','02　终章','01　序曲'].map((title,i)=><button key={title} aria-pressed={cut===i} onClick={()=>choose(i)}>{title}</button>)}</div><h2>{film.title}</h2><p>{film.copy}</p><span>00:15　 /　 24 FPS　 /　 2.35∶1</span><a href={asset('film/'+film.src+'.mp4')} download={film.title+'.mp4'}><Download/>下载短片</a></div>
  </section>
  <nav className="categories" aria-label="作品分类">{sections.map(s=><button key={s} aria-pressed={s===section} onClick={()=>{set(-1);filter(s);history.replaceState(null,'',s==='角色车贴'?'#characters':s==='场景大片'?'#shots':'#gallery')}}>{s}<small>{s==='全部'?archive.length:archive.filter(p=>p.group===s).length}</small></button>)}</nav>
  {section==='角色车贴'&&<div className="still-callout"><span>四款角色车贴各有七个固定角度，可并排比较、放大和评分。</span><a href="#still-review">对比角色车贴 <ArrowRight/></a></div>}

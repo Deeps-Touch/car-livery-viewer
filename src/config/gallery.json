@@ -196,6 +196,34 @@
     "group": "原厂与座舱"
   },
   {
+    "file": "room14-09.jpg",
+    "small": "room14-09.webp",
+    "title": "第三排 · 座椅",
+    "tag": "1.4　/　落日座舱 · 2400 × 1350",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "room14-10.jpg",
+    "small": "room14-10.webp",
+    "title": "全舱 · 归途",
+    "tag": "1.4　/　落日座舱 · 2400 × 1350",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "room14-11.jpg",
+    "small": "room14-11.webp",
+    "title": "方向盘与仪表",
+    "tag": "1.4　/　落日座舱 · 2400 × 1350",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "room14-12.jpg",
+    "small": "room14-12.webp",
+    "title": "打孔与绗缝",
+    "tag": "1.4　/　落日座舱 · 2400 × 1350",
+    "group": "原厂与座舱"
+  },
+  {
     "file": "blue14-28.jpg",
     "small": "blue14-28.webp",
     "title": "群青回响 · 唤醒",
@@ -228,6 +256,20 @@
     "small": "blue14-245.webp",
     "title": "群青回响 · 群青",
     "tag": "影片原帧　/　F245 · 1880 × 800",
+    "group": "电影剧照"
+  },
+  {
+    "file": "blue14-302.jpg",
+    "small": "blue14-302.webp",
+    "title": "群青回响 · 掠影",
+    "tag": "影片原帧　/　F302 · 1880 × 800",
+    "group": "电影剧照"
+  },
+  {
+    "file": "blue14-338.jpg",
+    "small": "blue14-338.webp",
+    "title": "群青回响 · 余晖",
+    "tag": "影片原帧　/　F338 · 1880 × 800",
     "group": "电影剧照"
   },
   {
@@ -371,6 +413,20 @@
     "group": "角色车贴"
   },
   {
+    "file": "still-Subaru-5.jpg",
+    "small": "still-Subaru-5.webp",
+    "title": "安和昴",
+    "tag": "静态车贴　/　尾门",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Subaru-6.jpg",
+    "small": "still-Subaru-6.webp",
+    "title": "安和昴",
+    "tag": "静态车贴　/　后三角窗",
+    "group": "角色车贴"
+  },
+  {
     "file": "still-Asuka-2.jpg",
     "small": "still-Asuka-2.webp",
     "title": "明日香",
@@ -403,6 +459,20 @@
     "small": "still-Asuka-4.webp",
     "title": "明日香",
     "tag": "静态车贴　/　机盖",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-5.jpg",
+    "small": "still-Asuka-5.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　尾门",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Asuka-6.jpg",
+    "small": "still-Asuka-6.webp",
+    "title": "明日香",
+    "tag": "静态车贴　/　后三角窗",
     "group": "角色车贴"
   },
   {
@@ -441,6 +511,20 @@
     "group": "角色车贴"
   },
   {
+    "file": "still-Tianyi-5.jpg",
+    "small": "still-Tianyi-5.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　尾门",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Tianyi-6.jpg",
+    "small": "still-Tianyi-6.webp",
+    "title": "洛天依",
+    "tag": "静态车贴　/　后三角窗",
+    "group": "角色车贴"
+  },
+  {
     "file": "still-Miku-2.jpg",
     "small": "still-Miku-2.webp",
     "title": "初音未来",
@@ -476,38 +560,164 @@
     "group": "角色车贴"
   },
   {
+    "file": "still-Miku-5.jpg",
+    "small": "still-Miku-5.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　尾门",
+    "group": "角色车贴"
+  },
+  {
+    "file": "still-Miku-6.jpg",
+    "small": "still-Miku-6.webp",
+    "title": "初音未来",
+    "tag": "静态车贴　/　后三角窗",
+    "group": "角色车贴"
+  },
+  {
     "file": "factory-0.jpg",
     "small": "factory-0.webp",
     "title": "羊脂白",
-    "tag": "1.4　/　原厂色近似",
+    "tag": "1.4.1　/　原厂色近似",
     "group": "原厂与座舱"
   },
   {
     "file": "factory-1.jpg",
     "small": "factory-1.webp",
     "title": "墨玉黑",
-    "tag": "1.4　/　原厂色近似",
+    "tag": "1.4.1　/　原厂色近似",
     "group": "原厂与座舱"
   },
   {
     "file": "factory-2.jpg",
     "small": "factory-2.webp",
     "title": "琥珀蓝",
-    "tag": "1.4　/　原厂色近似",
+    "tag": "1.4.1　/　原厂色近似",
     "group": "原厂与座舱"
   },
   {
     "file": "factory-3.jpg",
     "small": "factory-3.webp",
     "title": "玛瑙紫",
-    "tag": "1.4　/　原厂色近似",
+    "tag": "1.4.1　/　原厂色近似",
     "group": "原厂与座舱"
   },
   {
     "file": "factory-4.jpg",
     "small": "factory-4.webp",
     "title": "檀香棕",
-    "tag": "1.4　/　原厂色近似",
+    "tag": "1.4.1　/　原厂色近似",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-A069.jpg",
+    "small": "check14-A069.webp",
+    "title": "机盖 · 灰银双片",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-A141.jpg",
+    "small": "check14-A141.webp",
+    "title": "尾门 · 斜切镀铬",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R40.jpg",
+    "small": "check14-R40.webp",
+    "title": "前轮与轮心标",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R42.jpg",
+    "small": "check14-R42.webp",
+    "title": "后轮与轮心标",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-Steer.jpg",
+    "small": "check14-Steer.webp",
+    "title": "前轮转向",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-Trailing.jpg",
+    "small": "check14-Trailing.webp",
+    "title": "后轮内衬",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-Glass.jpg",
+    "small": "check14-Glass.webp",
+    "title": "前挡与内后视镜",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-Chrome.jpg",
+    "small": "check14-Chrome.webp",
+    "title": "墨玉黑 · 机盖高光",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-Hood.jpg",
+    "small": "check14-Hood.webp",
+    "title": "羊脂白 · 机盖曲面",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-F15.jpg",
+    "small": "check14-F15.webp",
+    "title": "开合展示",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R16.jpg",
+    "small": "check14-R16.webp",
+    "title": "从左后看六门",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R17.jpg",
+    "small": "check14-R17.webp",
+    "title": "前舱检修盖",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R18.jpg",
+    "small": "check14-R18.webp",
+    "title": "尾门内侧",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R22.jpg",
+    "small": "check14-R22.webp",
+    "title": "帘布遮光",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R35.jpg",
+    "small": "check14-R35.webp",
+    "title": "天窗透光",
+    "tag": "1.4.1　/　结构复检",
+    "group": "原厂与座舱"
+  },
+  {
+    "file": "check14-R24.jpg",
+    "small": "check14-R24.webp",
+    "title": "侧窗与门缝",
+    "tag": "1.4.1　/　结构复检",
     "group": "原厂与座舱"
   },
   {
@@ -515,98 +725,98 @@
     "small": "inspect-15.webp",
     "title": "开合展示",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-16.jpg",
     "small": "inspect-16.webp",
     "title": "从左后看六门",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-17.jpg",
     "small": "inspect-17.webp",
     "title": "前舱检修盖",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-18.jpg",
     "small": "inspect-18.webp",
     "title": "尾门内侧",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-9.jpg",
     "small": "inspect-9.webp",
     "title": "主驾驶舱",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-10.jpg",
     "small": "inspect-10.webp",
     "title": "前排座椅",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-11.jpg",
     "small": "inspect-11.webp",
     "title": "后排空间",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-12.jpg",
     "small": "inspect-12.webp",
     "title": "第三排",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-13.jpg",
     "small": "inspect-13.webp",
     "title": "扶手与中控",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-22.jpg",
     "small": "inspect-22.webp",
     "title": "帘布遮光",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-35.jpg",
     "small": "inspect-35.webp",
     "title": "天窗透光",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-19.jpg",
     "small": "inspect-19.webp",
     "title": "车头徽标",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-20.jpg",
     "small": "inspect-20.webp",
     "title": "尾门徽标",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "inspect-32.jpg",
     "small": "inspect-32.webp",
     "title": "转向时的轮拱",
     "tag": "1.3　/　结构复检",
-    "group": "原厂与座舱"
+    "group": "历代存档"
   },
   {
     "file": "frame-19.jpg",

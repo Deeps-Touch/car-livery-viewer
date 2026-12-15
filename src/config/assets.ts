@@ -6,7 +6,7 @@ export const assets={
   model:'models/car.glb',mobileModel:'models/car-mobile.glb',
   materialNames:['Body_Paint'], meshNames:['Body_Hood','Body_Tail','Body_Front'], meshPattern:/^Body_(Side|Sail|Roof|Spoiler|D_pillar)/i,
 }
-export const asset=(file:string)=>/^https?:/.test(file)?file:assets.root+file+(file.includes('?')?'&':'?')+'v=1216-14b'
+export const asset=(file:string)=>/^https?:/.test(file)?file:assets.root+file+(file.includes('?')?'&':'?')+'v=1216-14b2'
 export const paints=[['羊脂白','#efefeb'],['墨玉黑','#191b22'],['琥珀蓝','#08476d'],['玛瑙紫','#a29aad'],['檀香棕','#aa7552']]
 export const checks=[
  {id:'emblem',name:'机盖车标',eye:[-2.824,1.932,.074],at:[-2.425,1.06,0]},

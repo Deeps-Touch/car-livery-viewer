@@ -46,11 +46,12 @@ export function cockpit(parent:T.Object3D,parts:Record<string,T.Object3D>){
  let powered=true,last='',media='home',px=0,pz=0,heading=0
  let kph=-1,dist=-1,place='',plate='',lastTime='',prevView='',tick=0
  function display(k:number,m:number,name:string,scene:string,hdr:string,state:Controls,car:State,blink:boolean){
-  const entering=state.power!==powered||media!==state.media
+  const clipURL=asset('film/'+(name==='群青回响'?'cobalt':name==='绯红序曲'?'crimson':'finale')+'.mp4')
+  const entering=state.power!==powered||media!==state.media||(state.power&&state.media==='player'&&clip.getAttribute('src')!==clipURL)
   if(entering){
    powered=state.power;media=state.media
    if(powered&&media==='player'){
-    if(!clip.getAttribute('src'))clip.src=asset('film/crimson.mp4')
+    if(clip.getAttribute('src')!==clipURL)clip.src=clipURL
     clip.play().catch(()=>{});central.material.map=movie
    }else{clip.pause();central.material.map=b.tex}
    kph=-1;dist=-1

@@ -14,6 +14,6 @@ for(const l of paints){
  for(let i=0;i<7;i++)file('proofs/'+l.id+'-'+i+'.webp')
 }
 for(const s of scenes){file('hdr/'+s.hdr+'.hdr');file('hdr/'+s.hdr+'.webp')}
-for(const f of ['crimson.mp4','poster.jpg','finale.mp4','finale.jpg'])file('film/'+f)
+for(const f of ['crimson.mp4','poster.jpg','finale.mp4','finale.jpg','cobalt.mp4','cobalt.jpg'])file('film/'+f)
 file('textures/UV_Outline.svg')
 console.log('PASS',scenes.length,'environments,',paints.length,'choices,',paints.length*7,'proofs,',gallery.length,'stills')
