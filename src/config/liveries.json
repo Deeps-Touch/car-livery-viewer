@@ -22,6 +22,50 @@
     "roughness": 0.245
   },
   {
+    "id": "Azur",
+    "name": "群青回响",
+    "code": "04 / 1",
+    "subtitle": "晴蓝与靛青",
+    "color": "#1559e5",
+    "map": "textures/livery/Azur.webp",
+    "baseColor": "#ffffff",
+    "roughness": 0.248,
+    "metalness": 0.218
+  },
+  {
+    "id": "Nocturne",
+    "name": "黑金剧院",
+    "code": "04 / 2",
+    "subtitle": "丝绒与金线",
+    "color": "#302724",
+    "map": "textures/livery/Nocturne.webp",
+    "baseColor": "#ffffff",
+    "roughness": 0.232,
+    "metalness": 0.266
+  },
+  {
+    "id": "Scarlet",
+    "name": "红幕",
+    "code": "04 / 3",
+    "subtitle": "朱红与墨黑",
+    "color": "#ca151e",
+    "map": "textures/livery/Scarlet.webp",
+    "baseColor": "#ffffff",
+    "roughness": 0.226,
+    "metalness": 0.223
+  },
+  {
+    "id": "Alloy",
+    "name": "赤金双色",
+    "code": "04 / 4",
+    "subtitle": "钢铁侠配色参考",
+    "color": "#950819",
+    "map": "textures/livery/Alloy.webp",
+    "baseColor": "#ffffff",
+    "roughness": 0.205,
+    "metalness": 0.39
+  },
+  {
     "id": "H",
     "name": "蓝调时刻",
     "code": "03 A",

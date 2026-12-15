@@ -10,20 +10,24 @@ import {initial,all,openPanels} from './systems'
 import {cabin} from './config/assets'
 import {Compare} from './Compare'
 import './style.css'
-type Photo={file:string,title:string,tag:string,small?:string}
-const gallery=photos as Photo[]
+type Photo={group?:string,file:string,title:string,tag:string,small?:string}
+const archive=photos as Photo[]
+const sections=['全部','场景大片','角色车贴','原厂与座舱','电影剧照','涂装侧视','历代存档']
 const pageFromURL=()=>location.hash==='#review'?2:['#film','#gallery'].includes(location.hash)?1:0
 function Gallery(){
+ const [section,filter]=useState('全部')
+ const gallery=section==='全部'?archive:archive.filter(p=>p.group===section)
  const [n,set]=useState(-1),photo=gallery[n]
  const [cut,choose]=useState(0)
  const film=[{title:'绯红终章',src:'finale',poster:'finale',copy:'从轮毂切到桥面，绯红涂装掠过一排排桥灯。六个镜头，三百六十帧。'},{title:'绯红序曲',src:'crimson',poster:'poster',copy:'一道红光掠过机盖，镜头贴着车门移向人物侧脸。日落之后，沿江而行。'}][cut]
  const jump=(dir:number)=>set(v=>(v+dir+gallery.length)%gallery.length)
- useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')set(-1);if(n>=0&&e.key==='ArrowLeft')jump(-1);if(n>=0&&e.key==='ArrowRight')jump(1)};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[n])
+ useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')set(-1);if(n>=0&&e.key==='ArrowLeft')jump(-1);if(n>=0&&e.key==='ArrowRight')jump(1)};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[n,section])
  return <div className="gallery"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 STILL SERIES</small><h1>光影档案</h1></div><em>{String(gallery.length).padStart(2,'0')}　幅作品</em></div>
  <section className="film" id="film">
  <video key={film.src} controls playsInline preload="none" poster={asset('film/'+film.poster+'.jpg')} src={asset('film/'+film.src+'.mp4')} aria-label={film.title+'，十五秒宽银幕短片'}/>
  <div><div className="cuts">{['02　终章','01　序曲'].map((title,i)=><button key={title} aria-pressed={cut===i} onClick={()=>choose(i)}>{title}</button>)}</div><h2>{film.title}</h2><p>{film.copy}</p><span>00:15　 /　 24 FPS　 /　 2.35∶1</span><a href={asset('film/'+film.src+'.mp4')} download={film.title+'.mp4'}><Download/>下载短片</a></div>
  </section>
+ <nav className="categories" aria-label="作品分类">{sections.map(s=><button key={s} aria-pressed={s===section} onClick={()=>{set(-1);filter(s)}}>{s}<small>{s==='全部'?archive.length:archive.filter(p=>p.group===s).length}</small></button>)}</nav>
  <div className="grid">{gallery.map((p,i)=><button className="shot" key={p.file} onClick={()=>set(i)}><img loading="lazy" src={asset('renders/'+(p.small||p.file))} alt={p.title}/><span><strong>{p.title}</strong><small>{p.tag}</small></span></button>)}</div>
  {photo&&<div className="lightbox" role="dialog" aria-label={photo.title} onClick={()=>set(-1)}><div className="lighthead" onClick={e=>e.stopPropagation()}><span>{n+1} / {gallery.length}　　{photo.title}</span><a title="下载原图" download href={asset('renders/'+photo.file)}><Download/></a><button aria-label="关闭" onClick={()=>set(-1)}><X/></button></div><img src={asset('renders/'+photo.file)} alt={photo.title} onClick={e=>e.stopPropagation()}/><button className="prev" aria-label="上一张" onClick={e=>{e.stopPropagation();jump(-1)}}><ChevronLeft/></button><button className="next" aria-label="下一张" onClick={e=>{e.stopPropagation();jump(1)}}><ChevronRight/></button></div>}</div>
 }
@@ -59,13 +63,13 @@ function App(){
  async function toggle(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen()}catch{warn('浏览器未允许全屏。')}}
  const l=liveries[idx],dark=env!==0&&!fail
  return <div className="app">
- <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室　1.3</span></div>
+ <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室　1.3.1</span></div>
  <nav>{['3D 预览','渲染图','对比'].map((n,i)=><button key={n} onClick={()=>visit(i)} aria-pressed={page===i}>{i===2?<Columns2/>:i===1?<Images/>:<Box/>}{n}</button>)}</nav>
  <div className="actions">{page===0&&<><button className="icon" title="沉浸式 VR" onClick={async()=>{try{await api.current?.vr()}catch(e){setVr((e as Error).message+' 请连接头显，开启 OpenXR 后在 HTTPS 或 localhost 重试。')}}}><Glasses/></button><button className="primary" disabled={fail} onClick={()=>api.current?.save()} title="导出当前视角 PNG"><Camera/><span>保存截图</span></button></>}</div></header>
  <div className="studio" ref={stage} hidden={page!==0}>
  <main className={'stage '+(dark||cabin(angle)?'dark ':'')+(drawer?'show-dash ':'')+(cabin(angle)?'in-car ':'')+mode}>
  <div className="webgl" ref={host}/>{fail&&<img className="fallback" alt={l.name} src={asset('thumbs/'+l.id+'-hero.webp')}/>}
- <div className="caption"><div className="kicker"><i/>{custom?'LOCAL　/　仅在本机':l.code+'　/　'+l.subtitle}</div><h1>{custom|| (l.id==='BASE'?paints[color][0]:l.name)}</h1><div className="meta">{custom?'本地 UV 试贴':l.id==='BASE'?'原厂色 · 车身对照':l.id==='Grid'?'UV 分区检查':'丰川祥子　×　华境 S'}</div></div>
+ <div className="caption"><div className="kicker"><i/>{custom?'LOCAL　/　仅在本机':l.code+'　/　'+l.subtitle}</div><h1>{custom|| (l.id==='BASE'?paints[color][0]:l.name)}</h1><div className="meta">{custom?'本地 UV 试贴':l.id==='BASE'?'原厂色 · 车身对照':l.id==='Grid'?'UV 分区检查':l.id==='Alloy'?'绯红车身　×　香槟金车顶':'丰川祥子　×　华境 S'}</div></div>
  <div className="toolgroup"><button className="controls-button" disabled={fail||!!busy} aria-pressed={drawer} onClick={()=>{panel(false);setDrawer(!drawer)}}><CarFront/>车控</button><button className="icon" title="重置视角" onClick={()=>{setMode('orbit');go('front');tune(1,0);setSteer(0);api.current?.steer(0)}}><RotateCcw/></button><button className="icon" aria-pressed={auto} title="自动环绕" onClick={rotate}>{auto?<Pause/>:<Rotate3d/>}</button><button title="调整灯光和转向" className="icon" aria-pressed={settings} onClick={()=>{setDrawer(false);panel(!settings)}}><SlidersHorizontal/></button><button className="icon" title="全屏" onClick={toggle}>{full?<Minimize/>:<Maximize/>}</button></div>
  {drawer&&<CarControls look={go} state={systems} onChange={setSystems} speed={km} angle={angle} seat={id=>{go(id);setDrawer(false)}} close={()=>setDrawer(false)}/>}
  {settings&&<section className="settings"><div className="row"><strong>光照与转向</strong><button aria-label="关闭调整" onClick={()=>panel(false)}><X/></button></div>{[['亮度',lum,.4,1.95],['光源方位',sun,-3.14,3.14],['方向盘',steer,-1,1]].map(([n,v,m,x],i)=><label key={n}>{n}<input type="range" value={v} min={m} max={x} step=".01" onChange={e=>{let a=+e.target.value;i===0?tune(a,sun):i===1?tune(lum,a):(setSteer(a),api.current?.steer(a))}}/><output>{(+v).toFixed(2)}</output></label>)}<button onClick={()=>{tune(1,0);setSteer(0);api.current?.steer(0)}}>恢复默认</button><button aria-pressed={vinyl} onClick={()=>{api.current?.vinyl(!vinyl);vinylOn(!vinyl)}}>后三角窗贴花　{vinyl?'显示':'隐藏'}</button><div className="upload"><label>试贴本机图片<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return
