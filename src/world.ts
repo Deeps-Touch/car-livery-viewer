@@ -45,7 +45,7 @@ function office(seed:number,night:boolean,neon:boolean){
 }
 type Material=T.Material
 export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>void){
- const night=['bund','midnight','neon'].includes(id),neon=id==='neon',beach=id==='beach',studio=id==='studio'&&!driving
+ const night=['bund','midnight','neon','fog'].includes(id),neon=id==='neon',beach=id==='beach',studio=id==='studio'&&!driving
  const wet=night||id==='dusk'||studio,rand=random(943),root=new T.Group();root.name='Built environment '+id
  const boxes=new Map<Material,T.Matrix4[]>(),mats=new Set<Material>(),geo=new Set<T.BufferGeometry>()
  const textures=new Set<T.Texture>()
@@ -197,7 +197,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
     box(steel,[x,8.89,0],[.65,.48,22]);box(i%2?aqua:pink,[x,8.62,0],[.52,.052,21])
    }
   }
-  if(beach||id==='dusk'||id==='midnight'||id==='bund'){
+  if(beach||id==='dusk'||id==='midnight'||id==='fog'||id==='bund'){
    const sea=standard(night?0x131c33:beach?0x17768b:0x955b40,.38,.22)
    sea.normalMap=road.normalMap;sea.normalScale.set(.29,.57)
    const seaPlane=add(new T.PlaneGeometry(id==='bund'?344:310,night?52:76,64,8),sea,[0,-.058,night?38:53]);seaPlane.rotation.x=-pi/2
@@ -240,7 +240,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
     }
    }
   }
-  if(id==='dusk'||id==='midnight'){
+  if(id==='dusk'||id==='midnight'||id==='fog'){
    for(const k of [-1,1])for(let j=-4;j<=4;j++){
     const x=46*j+13
     box(cement,[x,7.98,10.62*k],[1.21,16,.78]);box(led,[x-.655,10.4,10.62*k],[.046,8,.12])
@@ -259,6 +259,16 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
   const batch=new T.InstancedMesh(cube,mat,all.length);mats.add(mat)
   all.forEach((m,i)=>batch.setMatrixAt(i,m));batch.computeBoundingSphere();root.add(batch)
  }
+ if(id==='fog'){
+  // Staggered luminous guide posts along both tangents of the course.
+  const port=lamp(0xffae56,3.2),stbd=lamp(0x9ddcfc,2.8)
+  for(let i=-17;i<=17;i++)for(const side of [-1,1])for(const z of [0,course.radius*2]){
+   const x=i*9.25+.82
+   const post=new T.Mesh(cube,steel);post.position.set(x,.61,z+side*9.53);post.scale.set(.074,1.22,.074)
+   const cap=new T.Mesh(cube,side>0?port:stbd);cap.position.set(x,1.176,z+side*9.53);cap.scale.set(.095,.11,.096)
+   root.add(post,cap)
+  }
+ }
  if(!driving&&wet&&innerWidth>650){
   reflector=new Reflector(new T.PlaneGeometry(15,14),{textureWidth:768,textureHeight:432,multisample:0,clipBias:.002,color:0x818793})
   reflector.rotation.x=-pi/2;reflector.position.y=.006;reflector.renderOrder=-1
@@ -268,7 +278,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
  }
  root.traverse(o=>{if(o instanceof T.Mesh)o.receiveShadow=true})
  scene.add(root)
- scene.fog=studio?null:new T.FogExp2(night?0x152039:beach?0xbacfd4:0xd3a488,night?.006:.0044)
+ scene.fog=studio?null:id==='fog'?new T.FogExp2(0x314357,.049):new T.FogExp2(night?0x152039:beach?0xbacfd4:0xd3a488,night?.006:.0044)
  return {root,hideMirror(hide:boolean){if(reflector)reflector.visible=!hide},dispose(){
   disposed=true;scene.remove(root);root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
   reflector?.dispose();for(const m of mats){for(const x of Object.values(m))if(x instanceof T.Texture)textures.add(x);m.dispose()}

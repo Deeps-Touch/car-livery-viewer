@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {systems,type Controls} from './systems'
+import {cabin} from './config/assets'
 import {route} from './route'
 import {cockpit} from './cockpit'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -27,10 +29,12 @@ function contact(){
  const shadow=new T.Mesh(new T.PlaneGeometry(6.4,3.2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.009;return shadow
 }
-export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,speed:(n:number)=>void){
+export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,speed:(n:number)=>void,cycleMedia:()=>void){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.xr.enabled=true
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ { renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true }
  const canvas=renderer.domElement;canvas.setAttribute('aria-label','华境 S 三维交互视窗');canvas.tabIndex=0;el.append(canvas)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.018,1250),rig=new T.Group(),vehicle=new T.Group()
  const lens=camera.clone();scene.add(rig,vehicle);rig.add(lens)
@@ -38,19 +42,24 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  controls.enableDamping=true;controls.dampingFactor=.099;controls.minDistance=1.6;controls.maxDistance=22;controls.maxPolarAngle=Math.PI*.493;controls.zoomSpeed=.79
  const fill=new T.HemisphereLight(0xfffaf7,0xadb8cb,.81),key=new T.DirectionalLight(),rim=new T.DirectionalLight()
  key.position.set(-3,5,2.8);rim.position.set(1.5,3,-4);scene.add(fill,key,rim)
+ key.castShadow=true;key.shadow.mapSize.setScalar(innerWidth<760?1024:2048)
+ Object.assign(key.shadow.camera,{near:.18,far:22,left:-4.56,right:4.56,top:4.56,bottom:-4.56})
+ key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.008;key.shadow.bias=-.00022;key.shadow.radius=2
+ scene.add(key.target)
  const bg=canvasMap(8,1024,c=>{const g=c.createLinearGradient(0,0,0,1024)
  for(const [p,col] of [[0,'#f7f8fa'],[.41,'#e6e9ec'],[.58,'#d5dade'],[.76,'#edf0f2'],[1,'#f7f8f9']] as const)g.addColorStop(p,col)
  c.fillStyle=g;c.fillRect(0,0,8,1024)})
  scene.background=bg
  const shadow=contact();vehicle.add(shadow)
- const trackmap=route(el),brakes=new Set<T.MeshStandardMaterial>()
+ const trackmap=route(el)
  const fronts=[-1,1].map(k=>{
   const t=new T.SpotLight(0xe1eeff,0,42,Math.PI*.143,.72,1.4)
-  t.position.set(-2.595,.934,.735*k);t.target.position.set(-15,-1.07,k*1.97)
+  t.position.set(-2.598,.932,.78*k);t.target.position.set(-15,-1.07,k*1.97)
   vehicle.add(t,t.target);return t
  })
  const tail=new T.PointLight(0xff0b12,0,3.15,1.8);tail.position.set(2.77,.45,0);vehicle.add(tail)
- const cabin=(id:string)=>['driver','middle','third','lounge'].includes(id)
+ let zoom=false,zoomAmount=1,baseFov=30,startX=0,startY=0
+ const raycaster=new T.Raycaster()
  const compact=innerWidth<760||renderer.capabilities.maxTextureSize<4096
  let windows=true
  function windowArt(){
@@ -66,15 +75,17 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  let yaw=0,pitch=0,manual=0,last=0,frame=0,dirty=12
  let targetEye:T.Vector3|undefined,targetAt=new V(),lastSpeed=-1
  const pressed=new Set<string>(),maps=new Map<string,Promise<T.Texture>>(),paints=new Set<T.MeshPhysicalMaterial>(),byName:Record<string,T.Object3D>={}
+ const parts=systems(vehicle,fronts,tail,byName)
  const awake=()=>{dirty=15};controls.addEventListener('change',awake);controls.addEventListener('start',()=>{targetEye=undefined})
  const resize=()=>{
   const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return
   renderer.setPixelRatio(Math.min(devicePixelRatio,w<720?1.55:1.9));renderer.setSize(w,h,false);camera.aspect=w/h
   camera.fov=mode==='walk'?66:view==='driver'?73:cabin(view)?78:view==='chase'?53:T.MathUtils.radToDeg(2*Math.atan(Math.max(.182,.329/camera.aspect)))
-  camera.updateProjectionMatrix();lens.copy(camera,false);awake()
+  baseFov=camera.fov;camera.updateProjectionMatrix();lens.copy(camera,false);awake()
  }
  const ro=new ResizeObserver(resize);ro.observe(el)
  function rebuild(){
+  renderer.shadowMap.needsUpdate=true
   world?.dispose();world=buildWorld(scene,preset.id,mode==='ride',()=>{refresh=true;awake()})
   scene.background=preset.id==='studio'&&mode!=='ride'?bg:(env??bg)
   scene.backgroundIntensity=preset.id==='neon'?.078:preset.sky;refresh=true;awake()
@@ -82,8 +93,9 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  function reflect(){
   if(!world||!model||!env||renderer.xr.isPresenting)return
   world.hideMirror(true);vehicle.visible=false
+  const pendingShadow=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false
   probe.position.set(q.x,1.14,q.z)
-  try{probe.update(renderer,scene)}finally{vehicle.visible=true;world.hideMirror(false)}
+  try{probe.update(renderer,scene)}finally{vehicle.visible=true;world.hideMirror(false);renderer.shadowMap.needsUpdate=pendingShadow}
   for(const m of paints){
    if(m.envMap!==probeRT.texture){m.envMap=probeRT.texture;m.needsUpdate=true}
    m.envMapIntensity=preset.id==='studio'?.62:preset.id==='neon'?.48:.79
@@ -99,7 +111,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    hd.mapping=T.EquirectangularReflectionMapping
    if(env)env.dispose();env=hd;scene.environment=hd;scene.environmentIntensity=p.env
    preset=p;rebuild()
-   key.color.set(p.key);key.intensity=p.power;rim.color.set(p.rim);rim.intensity=p.power*1.24;fill.intensity=p.id==='midnight'?.31:p.id==='neon'?.48:.62
+   key.color.set(p.key);key.intensity=p.power;rim.color.set(p.rim);rim.intensity=p.power*1.24;fill.intensity=['midnight','fog'].includes(p.id)?.28:p.id==='neon'?.48:.62
    adjust();notify('')
   }catch{if(req===envID)onError('环境贴图未能加载，已保留可用布光。')}
  }
@@ -124,7 +136,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }catch{onError('贴图加载失败，请检查资源地址或重试。')}
  }
  function go(id:string,instant=false){
-  view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=!cabin(id)&&mode!=='walk'
+  zoom=false;zoomAmount=1;view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=!cabin(id)&&mode!=='walk'
   if(cabin(id)||mode==='walk'){
    targetEye=undefined;camera.position.fromArray(cabin(id)?p.eye:[-3.95,1.59,3.12])
    if(cabin(id)){
@@ -139,7 +151,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  }
  function setMode(m:Mode){
   const change=(mode==='ride')!==(m==='ride')
-  pressed.clear();mode=m;trackmap.reset(m==='ride');q=parked();vehicle.position.set(0,0,0);vehicle.rotation.y=0
+  pressed.clear();renderer.shadowMap.needsUpdate=true;mode=m;trackmap.reset(m==='ride');q=parked();vehicle.position.set(0,0,0);vehicle.rotation.y=0
   if(!renderer.xr.isPresenting){rig.position.set(0,0,0);rig.rotation.y=0}
   velocity=turn=spin=travel=manual=lastSpeed=0;speed(0);if(change&&env)rebuild()
   go(m==='ride'?'chase':'front',true);awake()
@@ -149,16 +161,38 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)&&mode!=='orbit'){e.preventDefault();pressed.add(e.code)}
  }
  function keyup(e:KeyboardEvent){pressed.delete(e.code)}
- const clear=()=>{pressed.clear();down=false}
- function begin(e:PointerEvent){if(!controls.enabled){down=true;canvas.setPointerCapture(e.pointerId)}}
+ const clear=()=>{pressed.clear();down=zoom=false;awake()}
+ function begin(e:PointerEvent){
+  if(!controls.enabled){
+   down=true;startX=e.clientX;startY=e.clientY
+   if(e.button===2)zoom=true
+   canvas.setPointerCapture(e.pointerId);awake()
+  }
+ }
+ canvas.addEventListener('contextmenu',e=>e.preventDefault())
+ canvas.addEventListener('lostpointercapture',()=>{zoom=down=false;awake()})
  function drag(e:PointerEvent){if(down&&!controls.enabled){yaw-=e.movementX*.0042;pitch=clamp(pitch-e.movementY*.0042,-1.28,1.22);awake()}}
- function end(){down=false}
+ function end(e:PointerEvent){
+  if(down&&e.type==='pointerup'&&e.button===0&&Math.hypot(e.clientX-startX,e.clientY-startY)<6&&cabin(view)&&parts.state.power&&dash){
+   const b=canvas.getBoundingClientRect()
+   raycaster.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),lens)
+   if(raycaster.intersectObject(dash.central).length)cycleMedia()
+  }
+  down=zoom=false;awake()
+ }
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear)
  canvas.addEventListener('pointerdown',begin);canvas.addEventListener('pointermove',drag);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end)
  const val=(a:string,b:string)=>Number(pressed.has(a)||pressed.has(b))
  function update(time:number){
   const dt=Math.max(.001,Math.min(.12,(time-last)/1000))||.016;last=time
   if(dead||(!renderer.xr.isPresenting&&(!el.offsetHeight||document.hidden)))return
+  const zoomGoal=zoom&&!controls.enabled?.48:1
+  if(Math.abs(zoomAmount-zoomGoal)>.0001){
+   zoomAmount=T.MathUtils.lerp(zoomAmount,zoomGoal,1-Math.exp(-15*dt))
+   camera.fov=baseFov*zoomAmount;camera.updateProjectionMatrix();awake()
+  }
+  if(parts.motion(dt)){renderer.shadowMap.needsUpdate=true;awake()}
+  if(parts.state.hazard||cabin(view)&&(parts.state.media==='player'&&parts.state.power||time%1000<dt*1000))awake()
   const steer=val('KeyA','ArrowLeft')-val('KeyD','ArrowRight'),forward=val('KeyW','ArrowUp')-val('KeyS','ArrowDown')
   if(targetEye){
    const t=1-Math.exp(-dt*7.7)
@@ -180,13 +214,13 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }
   if(mode==='ride'){
    const steps=Math.max(1,Math.ceil(dt*120))
-   for(let j=0;j<steps;j++)advance(q,dt/steps,forward,steer,pressed.has('Space'))
+   for(let j=0;j<steps;j++)advance(q,dt/steps,parts.locked?0:forward,parts.state.power?steer:0,parts.locked||pressed.has('Space'))
    velocity=q.speed;travel=q.metres;spin=q.signed/.38595;turn=q.angle
    vehicle.position.set(q.x,0,q.z);vehicle.rotation.y=q.yaw
    if(!renderer.xr.isPresenting){rig.position.copy(vehicle.position);rig.rotation.y=q.yaw}
    const ch=byName.Chassis_Sprung
    if(ch){ch.position.y=q.heave;ch.rotation.x=q.roll;ch.rotation.z=q.pitch}
-   if(view==='driver'&&!renderer.xr.isPresenting)camera.position.y=1.45+q.heave
+   if(cabin(view)&&!renderer.xr.isPresenting)camera.position.y=(views.find(v=>v.id===view)?.eye[1]??1.45)+q.heave
    trackmap.draw(q,dt)
    const kph=Math.round(velocity*3.6);if(kph!==lastSpeed){lastSpeed=kph;speed(kph)}
   }else{
@@ -199,14 +233,15 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }
   if(byName.SteeringWheel)byName.SteeringWheel.rotation.set(turn*5.9,0,.215,'ZXY')
   if(!(dirty>0||auto||mode!=='orbit'||Math.abs(manual*.49-turn)>.001||renderer.xr.isPresenting))return
-  const night=['neon','bund','midnight'].includes(preset.id),braking=mode==='ride'&&(pressed.has('Space')||forward*q.speed<0)
-  for(const light of fronts)light.intensity=night?49:0
-  for(const m of brakes)m.emissiveIntensity=braking?6:night?2.82:1.46
-  tail.intensity=braking?3.85:night?.67:0
+  const braking=mode==='ride'&&(pressed.has('Space')||forward*q.speed<0)
+  key.position.set(q.x-3,5,q.z+2.8);key.target.position.set(q.x,.65,q.z)
+  rim.position.set(q.x+1.5,3,q.z-4);rim.target=key.target
+  if(mode==='ride'&&Math.abs(q.speed)>.003||Math.abs(manual*.49-turn)>.001)renderer.shadowMap.needsUpdate=true
+  parts.lamps(time,preset.id,cabin(view),braking)
   if(refresh||q.metres-sampleAt>(innerWidth<740?45:22))reflect()
   world?.hideMirror(cabin(view)||renderer.xr.isPresenting)
-  if(view==='driver'||frame%10===0||dirty>12){
-   dash?.display(mode==='ride'?Math.round(Math.abs(velocity)*3.6):0,travel,current.id==='Custom'?'自选涂装':current.name,preset.name,preset.hdr)
+  if(cabin(view)||frame%10===0||dirty>12){
+   dash?.display(mode==='ride'?Math.round(Math.abs(velocity)*3.6):0,travel,current.id==='Custom'?'自选涂装':current.name,preset.name,preset.hdr,parts.state,q,parts.blink)
   }
   vehicle.updateMatrixWorld(true);dash?.mirror(renderer,scene,vehicle,view)
   dirty--;frame++;if(!renderer.xr.isPresenting)lens.copy(camera,false);renderer.render(scene,lens)
@@ -220,13 +255,15 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    byName[o.name]=o
    if(!(o instanceof T.Mesh))return
    const m=o.material as T.MeshStandardMaterial
-   if(m.name==='Tail guide')brakes.add(m)
+   parts.bind(o,m)
+   if(!/glass|Windscreen|glazing|Cockpit LCD|Optical housing/i.test(m.name)){o.castShadow=true;o.receiveShadow=true}
+   if(/Ivory Nappa|Parchment|Perforated|Warm stone|Pale ash|Instrument panel|Headlining/.test(m.name)){m.envMapIntensity=.36;m.roughness=Math.max(m.roughness,.51)}
    if(assets.materialNames.includes(m.name)||assets.meshPattern.test(o.name)||assets.meshNames.includes(o.name)){o.material=physical;paints.add(physical)}
-   else if(/glass|Windscreen/i.test(m.name)){m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.opacity=m.name==='Windscreen'?.46:.8;m.roughness=.145;m.envMapIntensity=.24;o.renderOrder=3}
+
    else if(/Obsidian|Optical housing/.test(m.name)){m.roughness=.285;m.envMapIntensity=.32}else if(m.name==='Daylight LED'||m.name==='Ruby LED'){m.emissiveIntensity=1.65}
   })
   if(byName.Cabin)dash=cockpit(byName.Cabin)
-  await livery(current,tint);vehicle.add(model);awake();notify('')
+  await livery(current,tint);vehicle.add(model);renderer.shadowMap.needsUpdate=true;refresh=true;awake();notify('')
   if(!paints.size)onError('模型已加载，但配置中未匹配到车漆。')
   const pending=liveries.filter(l=>l.map&&l.id!=='Grid'&&l.id!==current.id)
   if(!compact&&navigator.hardwareConcurrency>=6)for(const l of pending.slice(0,2)){if(dead||maps.size>=3)break;await texture(l.map!).catch(()=>null)}
@@ -234,6 +271,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  renderer.setAnimationLoop(update)
  let activeURL=''
  return {environment,livery,go,setMode,
+  controls:(s:Controls)=>{parts.set(s);awake()},
   vinyl:(enabled:boolean)=>{windows=enabled;windowArt();awake()},
   preview:async(file:File)=>{
    if(activeURL){const old=activeURL;maps.get(old)?.then(t=>t.dispose()).catch(()=>null);maps.delete(old);URL.revokeObjectURL(old)}
@@ -253,7 +291,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   },
   destroy:()=>{trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
    window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear)
-   scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();renderer.dispose();canvas.remove()}
+   scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();key.shadow.dispose();renderer.dispose();canvas.remove()}
  }
 }
 export type Viewer=ReturnType<typeof createViewer>

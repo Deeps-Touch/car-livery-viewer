@@ -25,3 +25,47 @@ footer{padding:17px 3.1vw 20px;border-top:1px solid #191d2310;background:white}.
 @media(max-width:900px),(max-height:680px){.webgl canvas.trackmap{display:none}.interiorTabs{top:auto;bottom:117px}.interiorTabs button{padding:6px 12px}}
 @media(max-width:460px){.drive{max-width:96vw;gap:6px}.drive button{width:32px}.drive span{display:none}}
 
+
+/* 1.2 · vehicle controls */
+.stage.dark .toolgroup button,.stage.dark .modes button,.stage.dark .angles button,.stage.dark .scenes button,.stage.dark .drive button{color:white}
+.stage.dark .angles button[aria-pressed=true],.stage.dark .modes button[aria-pressed=true],.stage.dark .toolgroup button[aria-pressed=true]{background:#fff;color:#15202d}
+.toolgroup .controls-button{padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:650;font-size:13px;border-radius:24px;color:inherit}
+.toolgroup .controls-button svg{width:18px}
+.toolgroup .controls-button[aria-pressed=true]{background:#1b2330;color:#fff}
+.dashboard{position:absolute;z-index:7;right:3.1vw;top:calc(6% + 51px);bottom:auto;width:306px;max-height:calc(89% - 53px);overflow:auto;scrollbar-width:thin;padding:17px 18px 15px;border-radius:21px;background:#fdfdfeef;border:1px solid #fff9;backdrop-filter:blur(25px);box-shadow:0 12px 52px #09182b1a;font-size:13px;color:#1d2633}
+.dashboard .master,.dashboard section>div:first-child,.dashboard .choice,.dashboard .subnav{display:flex;gap:5px;align-items:center;justify-content:space-between}
+.dashboard .master strong{font-size:16px;margin-right:auto}.dashboard svg{width:16px;height:16px}
+.dashboard button{border-radius:9px;font-size:12px;color:inherit;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 6px;white-space:nowrap}
+.dashboard button:disabled{opacity:.44;cursor:default}.dashboard button:enabled:hover{background:#dce2ea;color:#17202e}
+.dashboard .master button:first-of-type{padding:7px 10px;border-radius:24px;background:#eceef2}
+.dashboard .master button[aria-pressed=true]{background:#d6f2e7;color:#0c705b}
+.dashboard .subnav{border-bottom:1px solid #b5bdc955;margin:10px 0 13px}
+.dashboard .subnav button{flex:1;color:#6a7482;border-radius:0;padding:10px 0 12px;border-bottom:2px solid transparent}
+.dashboard .subnav button[aria-pressed=true]{color:#161f2a;font-weight:700;border-color:#b52539}
+.dashboard section{margin-bottom:15px}.dashboard section>div:first-child{min-height:30px;margin-bottom:3px}
+.dashboard section>div:first-child button{color:#727887;padding:4px}
+.dashboard .choice{display:grid;grid-template-columns:repeat(4,1fr)}
+.dashboard .choice.triple{grid-template-columns:repeat(3,1fr)}.dashboard .choice.twins,.dashboard .choice.seats{grid-template-columns:repeat(2,1fr)}
+.dashboard .choice button,.reset-all{height:36px;background:#e7ebefbf}
+.dashboard .choice button i{width:4px;height:4px;border-radius:50%;background:#bfc5cf}
+.dashboard .choice button[aria-pressed=true]{background:#192330;color:#fff}.dashboard .choice button[aria-pressed=true] i{background:#7af7de}
+.dashboard .choice .hazard{color:#b21d32}.dashboard .choice .hazard[aria-pressed=true]{background:#b21d32}
+.dashboard p{color:#646e7d;font-size:12px;line-height:1.6;margin:14px 0 9px}.dashboard .reset-all{width:100%}
+.show-dash .scenes{visibility:hidden}.in-car .caption{opacity:0;pointer-events:none}
+.interiorTabs button{white-space:nowrap}.interiorTabs{max-width:96%;overflow:auto;scrollbar-width:none}.stage.in-car.ride .interiorTabs{top:auto;bottom:calc(5.2% + 50px)}
+@media(min-width:761px){.scenes{gap:clamp(4px,.87vh,10px)}.scenes button b{width:clamp(32px,5vh,46px);height:clamp(32px,5vh,46px)}
+.in-car .interiorTabs{top:calc(6% + 55px);bottom:auto}.stage.in-car.ride .interiorTabs{top:calc(6% + 55px);bottom:auto}
+@media(max-height:740px){.scenes{top:54%;gap:4px}.scenes button b{width:32px;height:32px}.scenes button{height:36px}}}
+@media(max-width:760px){
+ .toolgroup .controls-button{font-size:12px;padding:0 7px;gap:3px}
+ .toolgroup .controls-button svg{display:none}.dashboard{right:12px;top:62px;max-height:calc(100% - 76px);width:min(292px,calc(100% - 24px));padding:13px}
+ .show-dash .drive,.show-dash .modes,.show-dash .angles,.show-dash .interiorTabs{visibility:hidden}
+ .scenes{gap:clamp(6px,2.4vw,12px)}.scenes button b{width:clamp(28px,9.35vw,41px);height:clamp(28px,9.35vw,41px)}
+ .stage.in-car.ride .interiorTabs{bottom:177px;top:auto}
+ .interiorTabs button{padding:6px 8px;font-size:11px}.interiorTabs{gap:0}.in-car .hint{display:none}
+ .drive button{color:inherit}
+}
+@media(max-width:460px){.toolgroup{right:10px}.toolgroup .icon{width:30px;height:32px}.caption h1{max-width:43vw;font-size:clamp(21px,6vw,28px)}.caption .kicker{max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.toolgroup .controls-button{padding:0 6px}}
+
+.stage .toolgroup .controls-button{width:auto;min-width:70px;gap:5px;margin-right:3px}
+@media(max-width:760px){.stage .toolgroup .controls-button{min-width:42px}}

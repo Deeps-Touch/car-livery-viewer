@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type {Controls} from './systems'
+import type {State} from './drive'
 import {asset} from './config/assets'
 // Dash and rear camera are separate from the UV for the outer shell.
 export function cockpit(parent:T.Object3D){
@@ -13,15 +15,34 @@ export function cockpit(parent:T.Object3D){
  }
  const a=lcd(768,320),b=lcd(1024,550)
  pane(a.tex,-.736,1.162,.435,.28,.116)
- pane(b.tex,-.736,1.135,-.041,.411,.222)
+ const central=pane(b.tex,-.736,1.135,-.041,.411,.222)
  const rear=new T.WebGLRenderTarget(448,132,{depthBuffer:true})
  rear.texture.colorSpace=T.SRGBColorSpace;rear.texture.repeat.x=-1;rear.texture.offset.x=1
- const screen=pane(rear.texture,-.505,1.493,0,.232,.067)
+ const screen=pane(rear.texture,-.467,1.467,0,.227,.064)
  const camera=new T.PerspectiveCamera(21,448/132,.04,255)
  const roadTrip=new Image();roadTrip.crossOrigin='anonymous'
+ const clip=document.createElement('video');clip.crossOrigin='anonymous';clip.muted=true;clip.loop=true;clip.playsInline=true;clip.preload='none'
+ const movie=new T.VideoTexture(clip);movie.colorSpace=T.SRGBColorSpace
+ let powered=true,last='',media='home',px=0,pz=0,heading=0
  let kph=-1,dist=-1,place='',plate='',lastTime='',prevView='',tick=0
- function display(k:number,m:number,name:string,scene:string,hdr:string){
-  if(k!==kph){
+ function display(k:number,m:number,name:string,scene:string,hdr:string,state:Controls,car:State,blink:boolean){
+  const entering=state.power!==powered||media!==state.media
+  if(entering){
+   powered=state.power;media=state.media
+   if(powered&&media==='player'){
+    if(!clip.getAttribute('src'))clip.src=asset('film/crimson.mp4')
+    clip.play().catch(()=>{});central.material.map=movie
+   }else{clip.pause();central.material.map=b.tex}
+   kph=-1;dist=-1
+   if(!powered){
+    for(const p of [a,b]){p.ctx.fillStyle='#05080c';p.ctx.fillRect(0,0,p.ctx.canvas.width,p.ctx.canvas.height);p.tex.needsUpdate=true}
+   }
+  }
+  if(!powered)return
+  px=car.x;pz=car.z;heading=car.yaw
+  const status=[state.lights,blink,car.speed<0,state.cabin].join(',')
+  if(k!==kph||last!==status){
+   last=status
    kph=k;const c=a.ctx;c.fillStyle='#091626';c.fillRect(0,0,768,320)
    c.lineCap='round';c.lineWidth=13
    for(const [col,d] of [['#1d394b',1],['#91e1ff',k/100]] as const){
@@ -33,17 +54,33 @@ export function cockpit(parent:T.Object3D){
    for(const dir of [-1,1]){c.beginPath();c.moveTo(170+dir*35,75);c.lineTo(170+dir*111,298);c.stroke()}
    c.fillStyle='#d7e5ec';c.beginPath();c.roundRect(139,165,62,107,21);c.fill()
    c.fillStyle='#365970';c.fillRect(145,189,50,31);c.fillRect(145,241,50,16)
-   c.fillStyle='#a9efcd';c.font='600 67px Arial';c.fillText(k?'D':'P',624,171)
-   c.font='600 26px Arial';c.fillText('HYBRID',624,222);a.tex.needsUpdate=true
+   c.fillStyle='#a9efcd';c.font='600 67px Arial';c.fillText(k?(car.speed<0?'R':'D'):'P',624,171)
+   c.font='600 26px Arial';c.fillText('HYBRID',624,222);c.fillStyle=state.lights==='high'?'#64a5ff':'#9af1b3';c.font='24px Arial'
+   c.fillText(({off:'OFF',auto:'AUTO',low:'近光',high:'远光'})[state.lights],623,277)
+   if(blink){c.fillStyle='#ffac3f';c.font='43px Arial';c.fillText('◀      ▶',389,63)}
+   a.tex.needsUpdate=true
   }
   const time=new Date().toLocaleTimeString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit'}),km=Math.floor(m/10)
-  if(km===dist&&name===plate&&scene===place&&time===lastTime)return
+  if(km===dist&&name===plate&&scene===place&&time===lastTime&&!(media==='map'&&k>0))return
   dist=km;plate=name;lastTime=time
   if(place!==scene){place=scene;roadTrip.onload=()=>paint();roadTrip.src=asset('hdr/'+hdr+'.webp')}
   paint()
  }
  function paint(){
+  if(!powered||media==='player')return
   const c=b.ctx;c.fillStyle='#0d2030';c.fillRect(0,0,1024,550)
+  if(media==='map'){
+   c.save();c.strokeStyle='#243748';c.lineWidth=2
+   for(let i=0;i<1024;i+=57){c.beginPath();c.moveTo(i,0);c.lineTo(i,550);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(1024,i);c.stroke()}
+   c.translate(512,256);c.scale(-1.94,1.94)
+   for(const [line,col] of [[22,'#345166'],[6,'#92e6cf']] as const){
+    c.lineWidth=line;c.strokeStyle=col;c.beginPath();c.roundRect(-219,-57,438,114,57);c.stroke()
+   }
+   c.translate(px,pz-57);c.rotate(-heading);c.beginPath();c.moveTo(-19,0);c.lineTo(9,-10);c.lineTo(5,0);c.lineTo(9,10);c.closePath()
+   c.fillStyle='#ffb762';c.fill();c.restore()
+   c.fillStyle='white';c.textAlign='left';c.font='600 36px Arial';c.fillText(place+'  /  环道导览',45,69)
+   c.fillText(lastTime,853,69);c.font='31px Arial';c.fillText((dist/100).toFixed(2)+' km',48,502);c.fillText('点击切换影像',766,502);b.tex.needsUpdate=true;return
+  }
   if(roadTrip.naturalWidth)c.drawImage(roadTrip,116,0,350,110,0,0,1024,456)
   const g=c.createLinearGradient(0,0,0,490)
   g.addColorStop(0,'#0715269c');g.addColorStop(.29,'#0b213124');g.addColorStop(.96,'#08182c')
@@ -56,12 +93,14 @@ export function cockpit(parent:T.Object3D){
   c.font='32px Arial';c.fillStyle='#cde8f6';c.fillText('22.0°',48,512);c.fillText('AUTO',450,512);c.fillText('22.0°',875,512)
   b.tex.needsUpdate=true
  }
- return {display,mirror(renderer:T.WebGLRenderer,scene:T.Scene,car:T.Group,view:string){
-  if(view!=='driver'||renderer.xr.isPresenting){prevView='';return}
+ return {display,central,mirror(renderer:T.WebGLRenderer,scene:T.Scene,car:T.Group,view:string){
+  screen.visible=['driver','passenger','middle','middleR','third','thirdR'].includes(view)&&!renderer.xr.isPresenting
+  if(!screen.visible){prevView='';return}
   if(prevView===view&&tick++%4!==0)return
   prevView=view;camera.position.set(2.69,1.43,0).applyMatrix4(car.matrixWorld)
   camera.rotation.set(-.09,-Math.PI/2+car.rotation.y,0,'YXZ')
   const restore=renderer.getRenderTarget()
-  screen.visible=false;renderer.setRenderTarget(rear);renderer.render(scene,camera);renderer.setRenderTarget(restore);screen.visible=true
- },dispose(){roadTrip.onload=null;rear.dispose();a.tex.dispose();b.tex.dispose()}}
+  const refresh=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false
+  screen.visible=false;try{renderer.setRenderTarget(rear);renderer.render(scene,camera)}finally{renderer.setRenderTarget(restore);renderer.shadowMap.needsUpdate=refresh;screen.visible=true}
+ },dispose(){clip.pause();clip.removeAttribute('src');clip.load();movie.dispose();roadTrip.onload=null;rear.dispose();a.tex.dispose();b.tex.dispose()}}
 }

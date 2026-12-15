@@ -17,10 +17,15 @@ export const views=[
  {id:'top',name:'俯视',eye:[-3.5,8.7,.005],at:[-.2,.8,0]},
  {id:'chase',name:'跟车',eye:[7.53,3.02,0],at:[-2,.86,0]},
  {id:'driver',name:'主驾',eye:[-.154,1.45,.433],at:[-2,.979,.278]},
- {id:'middle',name:'二排',eye:[.704,1.428,.02],at:[-1.45,1.074,.029]},
- {id:'third',name:'三排',eye:[1.48,1.398,-.153],at:[-.96,1.035,.1]},
+ {id:'passenger',name:'副驾',eye:[-.163,1.437,-.434],at:[-1.71,1.08,-.13]},
+ {id:'middle',name:'二排左',eye:[.69,1.423,.405],at:[-1.45,1.115,-.25]},
+ {id:'middleR',name:'二排右',eye:[.69,1.423,-.405],at:[-1.45,1.115,.25]},
+ {id:'third',name:'三排左',eye:[1.48,1.362,.287],at:[-.85,1.153,-.174]},
+ {id:'thirdR',name:'三排右',eye:[1.48,1.362,-.287],at:[-.85,1.153,.174]},
  {id:'lounge',name:'座椅',eye:[.066,1.434,.325],at:[.639,1.013,-.156]}
 ]
+export const seats=['driver','passenger','middle','middleR','third','thirdR','lounge']
+export const cabin=(id:string)=>seats.includes(id)
 export const modes=['orbit','walk','ride'] as const
 export type Mode=typeof modes[number]
 

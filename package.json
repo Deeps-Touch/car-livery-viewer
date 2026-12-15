@@ -2,12 +2,12 @@
   "name": "car-livery-viewer",
   "private": true,
   "type": "module",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node tests/drive.mjs"
+    "test": "node tests/drive.mjs && node tests/controls.mjs"
   },
   "dependencies": {
     "lucide-react": "0.555.0",
