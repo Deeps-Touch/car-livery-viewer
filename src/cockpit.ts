@@ -3,7 +3,7 @@ import type {Controls} from './systems'
 import type {State} from './drive'
 import {asset} from './config/assets'
 // Dash and rear camera are separate from the UV for the outer shell.
-export function cockpit(parent:T.Object3D){
+export function cockpit(parent:T.Object3D,parts:Record<string,T.Object3D>){
  function pane(tex:T.Texture,x:number,y:number,z:number,w:number,h:number){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false}))
   mesh.position.set(x,y,z);mesh.rotation.y=Math.PI/2;parent.add(mesh);return mesh
@@ -20,6 +20,26 @@ export function cockpit(parent:T.Object3D){
  rear.texture.colorSpace=T.SRGBColorSpace;rear.texture.repeat.x=-1;rear.texture.offset.x=1
  const screen=pane(rear.texture,-.467,1.467,0,.227,.064)
  const camera=new T.PerspectiveCamera(21,448/132,.04,255)
+ // Curved display surfaces sit on the two moving mirror carriers. Capture
+ // only one rear direction per update, leaving the other two cached.
+ const sides=[1,-1].map(sign=>{
+  const door=parts[sign>0?'Door_FL':'Door_FR']
+  const rt=new T.WebGLRenderTarget(288,168,{depthBuffer:true})
+  rt.texture.colorSpace=T.SRGBColorSpace
+  const geo=new T.BufferGeometry(),v:number[]=[],uv:number[]=[],faces:number[]=[]
+  const rings=6,n=40
+  for(let i=0;i<=rings;i++)for(let j=0;j<n;j++){
+   const u=i/rings*Math.cos(2*Math.PI*j/n),w=i/rings*Math.sin(2*Math.PI*j/n)
+   const p=door.worldToLocal(new T.Vector3(-.834+.023*Math.sqrt(Math.max(0,1-.912*(u*u+w*w))),1.231+.053*w,sign*1.047+.091*u))
+   v.push(p.x,p.y,p.z);uv.push(.5+u*.5,.5+w*.5)
+   if(i){const k=i*n+j,l=i*n+(j+1)%n;faces.push(k-n,k,l,l,l-n,k-n)}
+  }
+  geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(faces)
+  const glass=new T.Mesh(geo,new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:false,color:0xdce7ee}))
+  door.add(glass);glass.visible=false
+  return {glass,door,rt,eye:new T.PerspectiveCamera(29,288/168,.032,295),
+    from:door.worldToLocal(new T.Vector3(-.792,1.231,sign*1.047)),toward:door.worldToLocal(new T.Vector3(6,.766,sign*2.952))}
+ })
  const roadTrip=new Image();roadTrip.crossOrigin='anonymous'
  const clip=document.createElement('video');clip.crossOrigin='anonymous';clip.muted=true;clip.loop=true;clip.playsInline=true;clip.preload='none'
  const movie=new T.VideoTexture(clip);movie.colorSpace=T.SRGBColorSpace
@@ -95,12 +115,29 @@ export function cockpit(parent:T.Object3D){
  }
  return {display,central,mirror(renderer:T.WebGLRenderer,scene:T.Scene,car:T.Group,view:string){
   screen.visible=['driver','passenger','middle','middleR','third','thirdR'].includes(view)&&!renderer.xr.isPresenting
+  const sideView=screen.visible&&(view==='driver'||view==='passenger')
+  for(const side of sides)side.glass.visible=sideView
   if(!screen.visible){prevView='';return}
-  if(prevView===view&&tick++%4!==0)return
+  if(prevView!==view)tick=0
+  const slot=tick++%(sideView?6:4)
+  if(slot>0&&(!sideView||slot%2===1))return
   prevView=view;camera.position.set(2.69,1.43,0).applyMatrix4(car.matrixWorld)
   camera.rotation.set(-.09,-Math.PI/2+car.rotation.y,0,'YXZ')
   const restore=renderer.getRenderTarget()
   const refresh=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false
-  screen.visible=false;try{renderer.setRenderTarget(rear);renderer.render(scene,camera)}finally{renderer.setRenderTarget(restore);renderer.shadowMap.needsUpdate=refresh;screen.visible=true}
- },dispose(){clip.pause();clip.removeAttribute('src');clip.load();movie.dispose();roadTrip.onload=null;rear.dispose();a.tex.dispose();b.tex.dispose()}}
+  screen.visible=false
+  for(const side of sides)side.glass.visible=false
+  try{
+   if(!slot){renderer.setRenderTarget(rear);renderer.render(scene,camera)}
+   else{
+    const {rt,eye,from,toward,door}=sides[slot/2-1]
+    eye.position.copy(from).applyMatrix4(door.matrixWorld)
+    eye.lookAt(toward.clone().applyMatrix4(door.matrixWorld))
+    renderer.setRenderTarget(rt);renderer.render(scene,eye)
+   }
+  }finally{
+   renderer.setRenderTarget(restore);renderer.shadowMap.needsUpdate=refresh;screen.visible=true
+   for(const side of sides)side.glass.visible=sideView
+  }
+ },dispose(){for(const side of sides)side.rt.dispose();clip.pause();clip.removeAttribute('src');clip.load();movie.dispose();roadTrip.onload=null;rear.dispose();a.tex.dispose();b.tex.dispose()}}
 }

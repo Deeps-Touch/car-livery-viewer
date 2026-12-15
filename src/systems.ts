@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {regulator} from './windowSlide.ts'
 
 export const doors=['FL','FR','RL','RR'] as const
 export type Corner=typeof doors[number]
@@ -62,17 +63,55 @@ function lightVolume(){
  return o
 }
 
+function projectorGlint(side:number){
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{level:{value:0},side:{value:side}},
+  vertexShader:`
+   varying vec2 p;varying float falloff;uniform float side;
+   void main(){
+    vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+    vec3 aiming=normalize(mat3(modelViewMatrix)*vec3(-1.,-.028,.136*side));
+    falloff=smoothstep(.05,.94,dot(aiming,-normalize(center.xyz)));
+    p=position.xy*2.;
+    center.xy+=position.xy*vec2(.869,.436);
+    gl_Position=projectionMatrix*center;
+   }`,
+  fragmentShader:`
+   varying vec2 p;varying float falloff;uniform float level;
+   void main(){
+    float dist=length(p);
+    float core=exp(-125.*dist*dist),mist=exp(-5.1*dist),streak=exp(-3.8*abs(p.x)-42.*abs(p.y));
+    float a=level*falloff*(core+.31*mist+.44*streak)*(1.-smoothstep(.72,1.,dist));
+    gl_FragColor=vec4(.7,.858,1.,a);
+   }`})
+ const glow=new T.Mesh(new T.PlaneGeometry(1,1),mat)
+ glow.position.set(-2.589,.919,.782*side);glow.name='Projector diffusion';glow.renderOrder=6
+ return glow
+}
+
 export function systems(vehicle:T.Group,front:T.SpotLight[],tail:T.PointLight,byName:Record<string,T.Object3D>){
+ const glow=[projectorGlint(-1),projectorGlint(1)];vehicle.add(...glow)
  const beams=front.map(t=>{const b=lightVolume();b.position.copy(t.position);vehicle.add(b);return b})
  const lights=[-.306,1.075].map(x=>{const t=new T.PointLight(0xffe0b7,0,1.56,1.62);t.position.set(x,1.55,0);vehicle.add(t);return t})
  const optics=new Map<string,Set<T.MeshStandardMaterial>>(),glazing=new Map<string,T.MeshPhysicalMaterial>()
  let state=initial(),lastBlink=false,previous='',moving=false
  const amount:Record<string,number>={}
+ const tracks=new Map<T.Object3D,(n:number)=>void>()
  function bind(o:T.Mesh,m:T.MeshStandardMaterial){
-  if(/glass|Windscreen/i.test(m.name)){
+  if(m.name==='Lamp glazing'){
+   m.transparent=true;m.depthWrite=false;m.opacity=.215;o.renderOrder=4
+  }else if(/glass|Windscreen/i.test(m.name)){
    if(!glazing.has(m.name)){
     const p=new T.MeshPhysicalMaterial({name:m.name,color:0x101d29,metalness:.25,roughness:.078,clearcoat:1,clearcoatRoughness:.041,transparent:true,depthWrite:false,side:T.DoubleSide,ior:1.52})
-    p.specularIntensity=1;p.forceSinglePass=true;glazing.set(m.name,p)
+    p.specularIntensity=1;p.forceSinglePass=true
+    // A glancing view reflects more of the surroundings than a straight view.
+    p.onBeforeCompile=shader=>{
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+       float edgeFresnel=pow(clamp(1.0-abs(dot(normalize(vViewPosition),normal)),0.0,1.0),4.);
+       diffuseColor.a=mix(diffuseColor.a,0.985,edgeFresnel*smoothstep(.36,.68,opacity));
+       #include <opaque_fragment>`)
+    }
+    glazing.set(m.name,p)
    }
    o.material=glazing.get(m.name)!;o.renderOrder=3
   }else if(/^(Daylight LED|Day guide|Tail guide|Ruby LED|Lens pinpoints|Amber indicators|High beam|Cove lamps|Ambient line)$/.test(m.name)){
@@ -97,7 +136,8 @@ export function systems(vehicle:T.Group,front:T.SpotLight[],tail:T.PointLight,by
    if(d)d.rotation.y=(code[1]==='L'?-1:1)*(code[0]==='F'?1.11:1.18)*ease(code,state.doors[code])
    if(w){
     const f=ease('w'+code,state.windows[code],1.16)
-    w.scale.y=1-.998*f;w.visible=f<.999
+    if(f>0&&!tracks.has(w))tracks.set(w,regulator(w,code[0]==='F'))
+    tracks.get(w)?.(f)
    }
   }
   if(byName.Bonnet)byName.Bonnet.rotation.z=-1.051*ease('hood',state.bonnet,1.23)
@@ -127,15 +167,19 @@ export function systems(vehicle:T.Group,front:T.SpotLight[],tail:T.PointLight,by
    b.material.uniforms.spread.value=high?.295:.367
    b.material.uniforms.intensity.value=(fog?.39:night?.046:.016)*(high?1.27:1)
    b.visible=on&&(night||scene==='dusk')
+   glow[i].visible=on&&!inside
+   glow[i].material.uniforms.level.value=(high?1.56:.89)*(fog?1.5:night?1:.43)
    lights[i].intensity=lit?.654:inside?(night?.093:.19):.016
   }
   power('Amber indicators',blink?7.8:0);power('Cove lamps',lit?4.6:0)
   power('Ambient line',state.power?(night?2.03:1.19):0)
-  power('Day guide',mode==='off'?0:on?3.25:1.7);power('Daylight LED',on?4.5:0);power('High beam',high?9:0)
+  power('Day guide',mode==='off'?0:on?3.25:1.7);power('Daylight LED',on?4.5:0);power('High beam',high?13:on?3.6:0)
   for(const n of ['Tail guide','Ruby LED','Lens pinpoints'])power(n,braking?7.1:on?3.2:0)
   tail.intensity=braking?4.9:on?1.28:0
  }
- return {motion,lamps,bind,get state(){return state},set(s:Controls){state=s;previous=''},
+ return {motion,lamps,bind,reflections(tex:T.Texture){
+   for(const pane of glazing.values())if(pane.envMap!==tex){pane.envMap=tex;pane.needsUpdate=true}
+  },get state(){return state},set(s:Controls){state=s;previous=''},
   get blink(){return lastBlink},get locked(){return !state.power||openPanels(state)||doors.some(code=>amount[code]>.04)||amount.hood>.03||amount.hatch>.03}}
 }
 

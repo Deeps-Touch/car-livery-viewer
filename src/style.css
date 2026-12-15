@@ -87,3 +87,18 @@ footer{padding:17px 3.1vw 20px;border-top:1px solid #191d2310;background:white}.
 .categories button:hover{border-color:#435469}
 @media(max-width:760px){.categories{gap:7px;margin-bottom:0;scrollbar-width:none}.categories button{font-size:12px;padding:9px 14px}}
 
+.still-callout{margin:0 auto 22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px;background:#edf0f3;border-radius:12px;color:#49515e;font-size:14px}.still-callout a{display:inline-flex;gap:6px;align-items:center;font-weight:650;color:#16202d}.still-callout a svg{width:16px}
+.settings{max-height:calc(90% - 74px);overflow:auto;overscroll-behavior:contain}.settings>button{margin:4px 10px 4px 0}.study{margin:8px 0;padding:11px 0;border-block:1px solid var(--line)}.study>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}.study button{font-size:12px;padding:6px 8px;background:#828c9c1c;border-radius:7px}.study button[aria-pressed=true],.study>button{background:#263040;color:white}.study>button{width:100%}.end-study{font-size:12px;position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#192030e6;color:#fff;padding:8px 14px;border-radius:20px;z-index:2}
+.cuts{flex-wrap:wrap}.cuts button{padding:6px 10px;white-space:nowrap}.settings button:disabled{opacity:.6;cursor:default}
+
+/* One horizontal design strip, even as more wraps are added. */
+.studio .swatches{display:grid;grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:clamp(108px,9.5vw,172px);gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.studio .swatches>button{min-width:0;scroll-snap-align:start}
+.inspection .caption,.inspection .hint,.in-car .hint,.in-car .paints,.studio:fullscreen footer{display:none}
+.inspection .paints{top:6%;left:3.1vw;bottom:auto;transform:none}
+@media(min-width:1100px){.stage.in-car:not(.ride) .interiorTabs{top:5.8%;bottom:auto}}
+@media(max-width:760px){
+ .studio .swatches{grid-auto-columns:110px;gap:9px}
+ .inspection .paints{top:70px;left:14px;gap:8px;padding:7px}
+ .inspection .paints button{height:18px;width:18px}
+}

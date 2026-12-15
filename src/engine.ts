@@ -7,6 +7,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {vrTour} from './vrRig'
+import {panelAt} from './panelPick'
 import {chassis,corners} from './suspension'
 import type {Corner} from './systems'
 import {parked,advance} from './drive'
@@ -79,6 +81,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  let targetEye:T.Vector3|undefined,targetAt=new V(),lastSpeed=-1
  const pressed=new Set<string>(),maps=new Map<string,Promise<T.Texture>>(),paints=new Set<T.MeshPhysicalMaterial>(),byName:Record<string,T.Object3D>={}
  const parts=systems(vehicle,fronts,tail,byName)
+ const inspection={value:0}
  const awake=()=>{dirty=15};controls.addEventListener('change',awake);controls.addEventListener('start',()=>{targetEye=undefined})
  const resize=()=>{
   const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return
@@ -103,6 +106,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    if(m.envMap!==probeRT.texture){m.envMap=probeRT.texture;m.needsUpdate=true}
    m.envMapIntensity=preset.id==='studio'?.62:preset.id==='neon'?.48:.79
   }
+  parts.reflections(probeRT.texture)
   sampleAt=q.metres;refresh=false
  }
  const adjust=()=>{renderer.toneMappingExposure=preset.exposure*custom;scene.environmentRotation.y=scene.backgroundRotation.y=preset.yaw+spinLight;refresh=true;awake()}
@@ -139,6 +143,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   }catch{onError('贴图加载失败，请检查资源地址或重试。')}
  }
  function go(id:string,instant=false){
+  controls.minDistance=id==='emblem'||id==='rearMark'?.39:1.6
   zoom=false;zoomAmount=1;view=id;const p=views.find(v=>v.id===id)||views[0];auto=false;controls.autoRotate=false;controls.enabled=!cabin(id)&&mode!=='walk'
   if(cabin(id)||mode==='walk'){
    targetEye=undefined;camera.position.fromArray(cabin(id)?p.eye:[-3.95,1.59,3.12])
@@ -171,12 +176,8 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   if(!model||mode!=='orbit'||cabin(view)||renderer.xr.isPresenting||e.button!==0)return
   const b=canvas.getBoundingClientRect()
   raycaster.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),lens)
-  const hit=raycaster.intersectObject(model,true).find(h=>h.object.visible)
-  for(let p:T.Object3D|null=hit?.object??null;p;p=p.parent){
-   if(p.name==='Bonnet'||p.name==='Hatch'){togglePanel(p.name==='Bonnet'?'bonnet':'hatch');return}
-   const key=corners.find(k=>p?.name==='Door_'+k)
-   if(key){togglePanel(key);return}
-  }
+  const key=panelAt(raycaster.intersectObject(model,true))
+  if(key)togglePanel(key)
  }
  canvas.addEventListener('dblclick',pickPanel)
  function begin(e:PointerEvent){
@@ -200,7 +201,9 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear)
  canvas.addEventListener('pointerdown',begin);canvas.addEventListener('pointermove',drag);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end)
  const val=(a:string,b:string)=>Number(pressed.has(a)||pressed.has(b))
+ const headset=vrTour(renderer,rig,views,()=>model,id=>{view=id;awake()},togglePanel)
  function update(time:number){
+  if(renderer.xr.isPresenting)headset.update()
   const dt=Math.max(.001,Math.min(.12,(time-last)/1000))||.016;last=time
   if(dead||(!renderer.xr.isPresenting&&(!el.offsetHeight||document.hidden)))return
   const zoomGoal=zoom&&!controls.enabled?.48:1
@@ -252,7 +255,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    if(id[0]==='F'&&byName['Steer_'+id])byName['Steer_'+id].rotation.y=turn
   }
   if(byName.SteeringWheel)byName.SteeringWheel.rotation.set(turn*5.9,0,.215,'ZXY')
-  if(!(dirty>0||auto||mode!=='orbit'||Math.abs(manual*.49-turn)>.001||renderer.xr.isPresenting))return
+  if(!(dirty>0||auto||parts.state.media==='player'&&parts.state.power&&cabin(view)||mode!=='orbit'||Math.abs(manual*.49-turn)>.001||renderer.xr.isPresenting))return
   const braking=mode==='ride'&&(pressed.has('Space')||forward*q.speed<0)
   key.position.set(q.x-3,5,q.z+2.8);key.target.position.set(q.x,.65,q.z)
   rim.position.set(q.x+1.5,3,q.z-4);rim.target=key.target
@@ -271,6 +274,20 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  loader.load(asset(compact?assets.mobileModel:assets.model),async g=>{
   if(dead)return
   model=g.scene;const physical=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.24,metalness:.2,clearcoat:1,clearcoatRoughness:.178,side:T.DoubleSide})
+  // Inspection stripes follow the reflected view vector. This leaves the
+  // underlying paint, UVs and roughness untouched when the overlay is off.
+  physical.onBeforeCompile=shader=>{
+   shader.uniforms.uInspection=inspection
+   shader.fragmentShader='uniform float uInspection;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(uInspection>0.5){
+     vec3 r=reflect(-normalize(vViewPosition),normal);
+     float stripe=dot(r,normalize(vec3(.33,.95,.21)))*71.;
+     float stripeWidth=max(.015,fwidth(stripe)*.47);
+     float light=smoothstep(-stripeWidth,stripeWidth,sin(stripe)-.38);
+     outgoingLight=mix(vec3(.014,.023,.041),vec3(2.4,2.58,2.87),light);
+    }
+    #include <opaque_fragment>`)
+  }
   model.traverse(o=>{
    byName[o.name]=o
    if(!(o instanceof T.Mesh))return
@@ -284,7 +301,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   })
   const missing=['Door_FL','Door_FR','Door_RL','Door_RR','Glass_FL','Glass_FR','Glass_RL','Glass_RR','Shade','Hatch','Bonnet'].filter(k=>!byName[k])
   if(missing.length){onError('车辆组件版本不匹配，请点此重载最新车模。');return}
-  if(byName.Cabin)dash=cockpit(byName.Cabin)
+  if(byName.Cabin)dash=cockpit(byName.Cabin,byName)
   await livery(current,tint);vehicle.add(model);renderer.shadowMap.needsUpdate=true;refresh=true;awake();notify('')
   if(!paints.size)onError('模型已加载，但配置中未匹配到车漆。')
   const pending=liveries.filter(l=>l.map&&l.id!=='Grid'&&l.id!==current.id)
@@ -292,7 +309,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  },e=>notify(e.total?'模型加载中  '+Math.min(99,Math.round(e.loaded/e.total*100))+'%':'正在载入华境 S'),()=>onError('车辆加载失败，请检查网络或模型文件。'))
  renderer.setAnimationLoop(update)
  let activeURL=''
- return {environment,livery,go,setMode,
+ return {environment,livery,go,setMode,inspect:(v:boolean)=>{inspection.value=+v;awake()},
   controls:(s:Controls)=>{parts.set(s);awake()},
   vinyl:(enabled:boolean)=>{windows=enabled;windowArt();awake()},
   preview:async(file:File)=>{
@@ -306,12 +323,13 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
   save:()=>{if(!renderer.xr.isPresenting)lens.copy(camera,false);renderer.render(scene,lens);canvas.toBlob(blob=>{if(!blob)return;const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='HuajingS-'+current.id+'-'+preset.id+'-'+view+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)})},
   vr:async()=>{
    if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-vr'))throw Error('当前浏览器没有检测到 WebXR 头显。')
-   const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']})
-   setMode('orbit');controls.enabled=false;rig.position.set(-3.45,0,3.32);rig.rotation.y=-.76
-   session.addEventListener('end',()=>{rig.position.set(0,0,0);rig.rotation.y=0;setMode('orbit')})
-   await renderer.xr.setSession(session)
+   const home=view,restore=mode,rotated=auto
+   const session=await navigator.xr.requestSession('immersive-vr')
+   setMode('orbit');controls.enabled=false;headset.begin(home)
+   session.addEventListener('end',()=>{headset.end();if(!dead){setMode(restore);go(home,true);controls.autoRotate=auto=rotated;awake()}},{once:true})
+   try{await renderer.xr.setSession(session)}catch(e){await session.end().catch(()=>{});throw e}
   },
-  destroy:()=>{canvas.removeEventListener('dblclick',pickPanel);trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
+  destroy:()=>{headset.dispose();canvas.removeEventListener('dblclick',pickPanel);trackmap.dispose();world?.dispose();probeRT.dispose();dash?.dispose();if(activeURL)URL.revokeObjectURL(activeURL);dead=true;ro.disconnect();renderer.setAnimationLoop(null);controls.dispose()
    window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear)
    scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});maps.forEach(t=>t.then(m=>m.dispose()).catch(()=>null));bg.dispose();env?.dispose();key.shadow.dispose();renderer.dispose();canvas.remove()}
  }

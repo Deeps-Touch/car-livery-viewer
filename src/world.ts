@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import {eveningSky,river} from './river'
 import {course} from './drive'
 import {asset} from './config/assets'
 const pi=Math.PI, V=T.Vector3
@@ -159,7 +160,7 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
     for(let i=0;i<26;i++){c.beginPath();for(let j=0;j<=512;j++)c.lineTo(j,i*20+5*Math.sin(j*.0368+i*.23));c.strokeStyle='#96673422';c.stroke()}
    });sand.repeat.set(200,200);ground.color.set(0xffffff);ground.map=sand;finish(ground,'coast_sand_01',290)
   }
-  floor(ground,-.095,1460)
+  floor(ground,id==='dusk'||id==='midnight'?-4.5:-.095,1460)
   if(neon||id==='bund'){
    const skins=[office(11,true,neon),office(89,true,neon),office(41,true,neon)]
    const glow=[pink,aqua,amber,led]
@@ -200,11 +201,41 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
   if(beach||id==='dusk'||id==='midnight'||id==='fog'||id==='bund'){
    const sea=standard(night?0x131c33:beach?0x17768b:0x955b40,.38,.22)
    sea.normalMap=road.normalMap;sea.normalScale.set(.29,.57)
-   const seaPlane=add(new T.PlaneGeometry(id==='bund'?344:310,night?52:76,64,8),sea,[0,-.058,night?38:53]);seaPlane.rotation.x=-pi/2
-   for(let j=0;j<20;j++){const x=-316+32*j
-    if(beach)continue
-    const g=new T.DodecahedronGeometry(1,1),mount=add(g,standard(beach?0x686450:night?0x20253a:0x765c50,.07,.95),[x,-7,-58-rand()*48])
-    mount.scale.set(18+rand()*47,11+rand()*18,18+rand()*23);mount.rotation.y=rand()*pi
+   if(id==='dusk'||id==='midnight'){
+    if(id==='dusk'){
+     const sky=add(new T.SphereGeometry(658,48,24),eveningSky())
+     sky.name='Sunset sky';sky.renderOrder=-10
+     road.envMapIntensity=.078
+     road.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+       outgoingLight=outgoingLight/(1.+3.35*max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b));
+       #include <opaque_fragment>`)
+     }
+     road.customProgramCacheKey=()=> 'sunset-asphalt'
+    }
+    const water=add(new T.PlaneGeometry(1180,1050),river(night),[0,-2.9,0])
+    water.rotation.x=-pi/2;water.name='River surface'
+    sea.dispose()
+   }else{
+    const seaPlane=add(new T.PlaneGeometry(id==='bund'?344:310,night?52:76,64,8),sea,[0,-.058,night?38:53]);seaPlane.rotation.x=-pi/2
+   }
+   if(!beach)for(let layer=0;layer<3;layer++){
+    // Layered south bank. Long wavelength silhouettes and small crags share one draw per ridge.
+    const pts:number[]=[],idx:number[]=[],cols:number[]=[]
+    const c=new T.Color(night?[0x101622,0x19243c,0x253049][layer]:[0x59464a,0x8a6660,0xb3846c][layer])
+    for(let i=0;i<=1200;i++){
+     const x=i-600,t=x+layer*71,z=-105-layer*48+6*Math.sin(t*.069)
+     const h=5+4.3*layer+3.5*Math.sin(t*.035)+1.8*Math.sin(t*.082)+1.28*Math.sin(t*.159)+.61*Math.sin(t*.52)+rand()*.5
+     pts.push(x,-4,z+11,x,h,z)
+     for(const f of [.52,.92+rand()*.07])cols.push(c.r*f,c.g*f,c.b*f)
+     const k=2*i
+     if(i)idx.push(k-2,k,k+1,k-2,k+1,k-1)
+    }
+    const strip=new T.BufferGeometry()
+    strip.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+    strip.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+    strip.setIndex(idx)
+    add(strip,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
    }
   }
   if(beach){
@@ -241,12 +272,21 @@ export function buildWorld(scene:T.Scene,id:string,driving:boolean,ready:()=>voi
    }
   }
   if(id==='dusk'||id==='midnight'||id==='fog'){
-   for(const k of [-1,1])for(let j=-4;j<=4;j++){
+   for(const k of [-1,1])for(let j=-3;j<=2;j++){
     const x=46*j+13
-    box(cement,[x,7.98,10.62*k],[1.21,16,.78]);box(led,[x-.655,10.4,10.62*k],[.046,8,.12])
+    box(cement,[x,6.37,10.62*k],[1.21,19.24,.78])
+    box(steel,[x,15.991,10.62*k],[1.289,.162,.845])
+    box(rail,[x,13.76,10.62*k],[1.3,.23,.8])
+    box(cement,[x,14.913,5.31*k],[.927,.58,10.68])
+    box(steel,[x,14.507,5.31*k],[.517,.23,10.68])
+    box(amber,[x,16.119,10.62*k],[.127,.133,.127])
+    box(led,[x-.655,10.4,10.62*k],[.046,8,.12])
     for(let q=-3;q<=3;q++)if(q){
-     const y=7.6-1.1*Math.abs(q),length=Math.hypot(5.71*q,y)
-     box(rail,[x+q*2.855,.91+y/2,k*10.62],[length,.071,.081],0,Math.atan2(-y,5.71*q))
+     const spread=5.71*q,anchor=x+spread,y=6.82+Math.abs(q)*1.92,length=Math.hypot(spread,y)
+     box(rail,[x+spread*.5,.58+y/2,k*10.62],[length,.065,.071],0,Math.atan2(-y,spread))
+     box(cement,[anchor,.275,k*10.62],[.81,.61,.63])
+     box(steel,[anchor,.556,k*10.62],[.512,.214,.32])
+     box(steel,[anchor-spread*.012,.58+y*.012,k*10.62],[length*.042,.151,.14],0,Math.atan2(-y,spread))
     }
    }
   }

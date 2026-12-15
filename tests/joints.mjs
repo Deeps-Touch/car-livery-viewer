@@ -18,7 +18,14 @@ for (const pkg of ['car.glb','car-mobile.glb']){
  }
  const closed=dims()
  api.set({...initial(),doors:all(true),windows:all(true),bonnet:true,hatch:true,shade:true})
- for(let k=0;k<120;k++)api.motion(1/60)
+ for(let k=0;k<35;k++)api.motion(1/60)
+ const mid=dims()
+ for(const [i,c] of doors.entries()){
+  assert.ok(mid[7+i]>.18&&mid[7+i]<.34)
+  assert.ok(names['Glass_'+c].visible)
+  assert.equal(names['Glass_'+c].scale.y,1)
+ }
+ for(let k=35;k<120;k++)api.motion(1/60)
  const full=dims()
  const delta=full.map((v,i)=>Number((v-closed[i]).toFixed(4)))
  console.log(pkg,JSON.stringify({outwardDoors:delta.slice(0,4),bonnetRise:delta[4],hatchRise:delta[5],blindTravel:delta[6],glassChange:delta.slice(7)}))

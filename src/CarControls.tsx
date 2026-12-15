@@ -8,7 +8,7 @@ export function CarControls({state:s,onChange,close,speed,angle,seat,look}:Props
  const busy=Math.abs(speed)>0
  const apply=(patch:Partial<Controls>)=>onChange({...s,...patch})
  return <aside className="dashboard" aria-label="车控面板">
- <div className="master"><strong>车辆控制 <small>1.4</small></strong>
+ <div className="master"><strong>车辆控制 <small>1.4.1</small></strong>
  <button disabled={busy} aria-pressed={s.power} onClick={()=>apply({power:!s.power})}><Power/>{s.power?'已启动':'启动'}</button><button aria-label="关闭车控" onClick={close}><X/></button></div>
  <div className="subnav">{['开合','灯光','座舱'].map((l,i)=><button key={l} aria-pressed={tab===i} onClick={()=>set(i)}>{l}</button>)}</div>
  {tab===0&&<>
@@ -35,4 +35,5 @@ export function CarControls({state:s,onChange,close,speed,angle,seat,look}:Props
  </>}
  </aside>
 }
+
 
