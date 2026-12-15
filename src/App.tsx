@@ -9,33 +9,50 @@ import {Compare} from './Compare'
 import './style.css'
 type Photo={file:string,title:string,tag:string,small?:string}
 const gallery=photos as Photo[]
+const pageFromURL=()=>location.hash==='#review'?2:['#film','#gallery'].includes(location.hash)?1:0
 function Gallery(){
  const [n,set]=useState(-1),photo=gallery[n]
  const jump=(dir:number)=>set(v=>(v+dir+gallery.length)%gallery.length)
  useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')set(-1);if(n>=0&&e.key==='ArrowLeft')jump(-1);if(n>=0&&e.key==='ArrowRight')jump(1)};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[n])
  return <div className="gallery"><div className="gal-head"><div><small>HUÁJÌNG S　 /　 STILL SERIES</small><h1>光影档案</h1></div><em>{String(gallery.length).padStart(2,'0')}　幅作品</em></div>
+ <section className="film" id="film">
+ <video controls playsInline preload="none" poster={asset('film/poster.jpg')} src={asset('film/crimson.mp4')} aria-label="绯红序曲，十五秒宽银幕短片"/>
+ <div><small>01　 /　 MOTION PICTURE</small><h2>绯红序曲</h2><p>一道红光掠过机盖，镜头贴着车门移向人物侧脸。日落之后，沿江而行。</p><span>00:15　 /　 24 FPS　 /　 2.35∶1</span><a href={asset('film/crimson.mp4')} download="绯红序曲.mp4"><Download/>下载短片</a></div>
+ </section>
  <div className="grid">{gallery.map((p,i)=><button className="shot" key={p.file} onClick={()=>set(i)}><img loading="lazy" src={asset('renders/'+(p.small||p.file))} alt={p.title}/><span><strong>{p.title}</strong><small>{p.tag}</small></span></button>)}</div>
  {photo&&<div className="lightbox" role="dialog" aria-label={photo.title} onClick={()=>set(-1)}><div className="lighthead" onClick={e=>e.stopPropagation()}><span>{n+1} / {gallery.length}　　{photo.title}</span><a title="下载原图" download href={asset('renders/'+photo.file)}><Download/></a><button aria-label="关闭" onClick={()=>set(-1)}><X/></button></div><img src={asset('renders/'+photo.file)} alt={photo.title} onClick={e=>e.stopPropagation()}/><button className="prev" aria-label="上一张" onClick={e=>{e.stopPropagation();jump(-1)}}><ChevronLeft/></button><button className="next" aria-label="下一张" onClick={e=>{e.stopPropagation();jump(1)}}><ChevronRight/></button></div>}</div>
 }
 function App(){
- const [page,setPage]=useState(0),[idx,setIdx]=useState(0),[env,setEnv]=useState(0),[angle,setAngle]=useState('front'),[auto,setAuto]=useState(false),[settings,panel]=useState(false),[busy,status]=useState('载入模型'),[error,warn]=useState(''),[fail,failed]=useState(false),[full,expand]=useState(false),[lum,setLum]=useState(1),[sun,setSun]=useState(0),[mode,changeMode]=useState<Mode>('orbit'),[km,speed]=useState(0),[steer,setSteer]=useState(0),[color,setColor]=useState(0),[vrMsg,setVr]=useState('')
+ const [page,setPage]=useState(pageFromURL),[idx,setIdx]=useState(0),[env,setEnv]=useState(0),[angle,setAngle]=useState('front'),[auto,setAuto]=useState(false),[settings,panel]=useState(false),[busy,status]=useState('载入模型'),[error,warn]=useState(''),[fail,failed]=useState(false),[full,expand]=useState(false),[lum,setLum]=useState(1),[sun,setSun]=useState(0),[mode,changeMode]=useState<Mode>('orbit'),[km,speed]=useState(0),[steer,setSteer]=useState(0),[color,setColor]=useState(0),[vrMsg,setVr]=useState('')
  const host=useRef<HTMLDivElement>(null),api=useRef<Viewer|null>(null),stage=useRef<HTMLDivElement>(null)
  useEffect(()=>{try{api.current=createViewer(host.current!,status,(m)=>{warn(m);status('');if(m.startsWith('车辆'))failed(true)},speed)}catch{failed(true);status('');warn('WebGL 2 未启动，已切换至静态车图。')}
  const f=()=>expand(!!document.fullscreenElement);document.addEventListener('fullscreenchange',f)
  return()=>{api.current?.destroy();document.removeEventListener('fullscreenchange',f)}},[])
  const [custom,setCustom]=useState('')
  useEffect(()=>{if(page===0)stage.current?.querySelector('.swatches button[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})},[idx,page])
+ function visit(i:number){
+  location.hash=['preview','gallery','review'][i];setPage(i);window.scrollTo(0,0)
+ }
+ useEffect(()=>{const f=()=>setPage(pageFromURL());window.addEventListener('hashchange',f);return()=>window.removeEventListener('hashchange',f)},[])
  function select(i:number){setCustom('');setIdx(i);setColor(0);api.current?.livery(liveries[i]);if(!fail)warn('')}
  function scene(i:number){setEnv(i);warn('');api.current?.environment(scenes[i])}
  function go(id:string){setAngle(id);setAuto(false);if(mode==='walk'){changeMode('orbit');api.current?.setMode('orbit')}api.current?.go(id)}
- function setMode(m:Mode){changeMode(m);setAngle(m==='ride'?'driver':'front');setAuto(false);api.current?.setMode(m);panel(false)}
+ function setMode(m:Mode){if(m==='ride'&&env===0)scene(2);changeMode(m);setSteer(0);setAngle(m==='ride'?'chase':'front');setAuto(false);api.current?.setMode(m);panel(false)}
+ useEffect(()=>{
+  function keys(e:KeyboardEvent){
+   if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||page!==0||mode!=='ride'||e.target instanceof HTMLInputElement)return
+   if(e.code==='KeyC')go(angle==='driver'?'chase':'driver')
+   if(e.code==='KeyR')setMode('ride')
+  }
+  window.addEventListener('keydown',keys);return()=>window.removeEventListener('keydown',keys)
+ },[angle,page,mode,env])
  function rotate(){if(angle==='driver'||mode!=='orbit'){setMode('orbit');go('front')}api.current?.rotate(!auto);setAuto(!auto)}
  function tune(a:number,b:number){setLum(a);setSun(b);api.current?.setLight(a,b)}
  async function toggle(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen()}catch{warn('浏览器未允许全屏。')}}
  const l=liveries[idx],dark=env!==0&&!fail
  return <div className="app">
  <header><div className="logo"><svg width="39" height="33" viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 18 19 1h8L10 18h9L34 4l6 6-23 23H8l10-10H7Z" fill="currentColor"/><path d="M23 33 39 17v8l-8 8Z" fill="#bf263b"/></svg><strong>华境 S</strong><span>涂装研究室</span></div>
- <nav>{['3D 预览','渲染图','对比'].map((n,i)=><button key={n} onClick={()=>setPage(i)} aria-pressed={page===i}>{i===2?<Columns2/>:i===1?<Images/>:<Box/>}{n}</button>)}</nav>
+ <nav>{['3D 预览','渲染图','对比'].map((n,i)=><button key={n} onClick={()=>visit(i)} aria-pressed={page===i}>{i===2?<Columns2/>:i===1?<Images/>:<Box/>}{n}</button>)}</nav>
  <div className="actions">{page===0&&<><button className="icon" title="沉浸式 VR" onClick={async()=>{try{await api.current?.vr()}catch(e){setVr((e as Error).message+' 请连接头显，开启 OpenXR 后在 HTTPS 或 localhost 重试。')}}}><Glasses/></button><button className="primary" disabled={fail} onClick={()=>api.current?.save()} title="导出当前视角 PNG"><Camera/><span>保存截图</span></button></>}</div></header>
  <div className="studio" ref={stage} hidden={page!==0}>
  <main className={'stage '+(dark?'dark':'')}>
@@ -52,13 +69,13 @@ function App(){
  {vrMsg&&<button className="message" onClick={()=>setVr('')}>{vrMsg}　×</button>}
  {!custom&&l.id==='BASE'&&<div className="paints">{paints.map(([n,col],i)=><button aria-label={n} key={n} title={n} aria-pressed={i===color} style={{background:col}} onClick={()=>{setColor(i);api.current?.livery(l,col)}}/>)}</div>}
  <div className="modes">{(['orbit','walk','ride'] as const).map((m,i)=><button aria-pressed={mode===m} key={m} onClick={()=>setMode(m)}>{[<Move3d/>,<Footprints/>,<CarFront/>][i]}{['环视','步行','试驾'][i]}</button>)}</div>
- {mode!=='orbit'&&<div className="drive"><strong>{mode==='ride'?km+' km/h':'步行'}</strong><span>W A S D 移动 · 拖动视线</span><div>{['KeyA','KeyW','KeyS','KeyD'].map((k,i)=><button key={k} aria-label={['左','前','后','右'][i]} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.hold(k,true)}} onLostPointerCapture={()=>api.current?.hold(k,false)}>{[<ArrowLeft/>,<ArrowUp/>,<ArrowDown/>,<ArrowRight/>][i]}</button>)}</div></div>}
+ {mode!=='orbit'&&<div className="drive"><strong>{mode==='ride'?(km<0?'R  ':'D  ')+Math.abs(km)+' km/h':'步行'}</strong><span>{mode==='ride'?'W 前进 · S 倒车 · A / D 转向 · 空格刹车 · C 切视角 · R 复位':'W A S D 移动 · 拖动视线'}</span><div>{(mode==='ride'?['KeyA','KeyW','KeyS','KeyD','Space']:['KeyA','KeyW','KeyS','KeyD']).map((k,i)=><button key={k} aria-label={['左','前','后','右','制动'][i]} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.hold(k,true)}} onLostPointerCapture={()=>api.current?.hold(k,false)}>{[<ArrowLeft/>,<ArrowUp/>,<ArrowDown/>,<ArrowRight/>,'刹'][i]}</button>)}</div></div>}
  <div className="angles">{views.map(v=><button key={v.id} aria-pressed={angle===v.id&&mode!=='walk'} onClick={()=>go(v.id)}>{v.name}</button>)}</div>
  {mode==='orbit'&&<div className="hint"><Mouse/>拖动旋转 · 滚轮缩放 · 右键平移</div>}
  </main>
  <footer><div className="foot-title"><strong>车身涂装</strong><span>{String(idx+1).padStart(2,'0')} / {String(liveries.length).padStart(2,'0')}</span><div/><button title="上一款" onClick={()=>select((idx+liveries.length-1)%liveries.length)}><ChevronLeft/></button><button title="下一款" onClick={()=>select((idx+1)%liveries.length)}><ChevronRight/></button></div>
  <div className="swatches">{liveries.map((v,i)=><button key={v.id} aria-pressed={!custom&&idx===i} onClick={e=>{select(i);e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}}><div><img src={asset('thumbs/'+v.id+'.webp')} alt=""/>{!custom&&idx===i&&<b><Check/></b>}</div><span>{v.name}</span></button>)}</div></footer>
- </div>{page===1&&<Gallery/>}{page===2&&<Compare idx={idx} open={i=>{select(i);setPage(0);setMode('orbit');go('front')}}/>}
+ </div>{page===1&&<Gallery/>}{page===2&&<Compare idx={idx} open={i=>{select(i);visit(0);setMode('orbit');go('front')}}/>}
  </div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
