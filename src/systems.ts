@@ -114,8 +114,8 @@ export function systems(vehicle:T.Group,front:T.SpotLight[],tail:T.PointLight,by
   previous=signature;lastBlink=blink
   for(const [name,m] of glazing){
    const screen=name==='Windscreen',roof=name==='Panoramic glass'
-   m.opacity=inside?(roof?.35:screen?.098:.18):(screen?.786:roof?.94:.872)
-   m.envMapIntensity=inside?.16:(screen?1.08:.92)
+   m.opacity=inside?(roof?.35:screen?.098:.18):(screen?.796:roof?.58:.872)
+   m.envMapIntensity=inside?.16:(screen?1.08:roof?.77:.92)
    m.color.setHex(inside?0x61768a:screen?0x213140:0x141d26)
   }
   for(let i=0;i<2;i++){

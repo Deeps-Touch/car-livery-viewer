@@ -45,7 +45,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  key.position.set(-3,5,2.8);rim.position.set(1.5,3,-4);scene.add(fill,key,rim)
  key.castShadow=true;key.shadow.mapSize.setScalar(innerWidth<760?1024:2048)
  Object.assign(key.shadow.camera,{near:.18,far:22,left:-4.56,right:4.56,top:4.56,bottom:-4.56})
- key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.008;key.shadow.bias=-.00022;key.shadow.radius=2
+ key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.004;key.shadow.bias=-.00022;key.shadow.radius=2
  scene.add(key.target)
  const bg=canvasMap(8,1024,c=>{const g=c.createLinearGradient(0,0,0,1024)
  for(const [p,col] of [[0,'#f7f8fa'],[.41,'#e6e9ec'],[.58,'#d5dade'],[.76,'#edf0f2'],[1,'#f7f8f9']] as const)g.addColorStop(p,col)
@@ -64,7 +64,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
  const compact=innerWidth<760||renderer.capabilities.maxTextureSize<4096
  let windows=true
  function windowArt(){
-  for(const o of Object.values(byName))if(o.name.startsWith('Vinyl_'))o.visible=windows&&!['BASE','V00','Grid'].includes(current.id)&&!!current.map
+  for(const o of Object.values(byName))if(o.name.startsWith('Vinyl_'))o.visible=windows&&!['BASE','V00','Grid','Alloy'].includes(current.id)&&!!current.map
  }
  let world:ReturnType<typeof buildWorld>|undefined,q=parked(),sampleAt=0,refresh=true
  const probeRT=new T.WebGLCubeRenderTarget(innerWidth<740?96:192,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
@@ -257,7 +257,7 @@ export function createViewer(el:HTMLDivElement,notify:Notify,onError:Notify,spee
    if(!(o instanceof T.Mesh))return
    const m=o.material as T.MeshStandardMaterial
    parts.bind(o,m)
-   if(!/glass|Windscreen|glazing|Cockpit LCD|Optical housing/i.test(m.name)){o.castShadow=true;o.receiveShadow=true}
+   if(!/glass|Windscreen|glazing|Cockpit LCD|Optical housing|Bright aluminium badge/i.test(m.name)){o.castShadow=true;o.receiveShadow=true}
    if(/Ivory Nappa|Parchment|Perforated|Warm stone|Pale ash|Instrument panel|Headlining/.test(m.name)){m.envMapIntensity=.36;m.roughness=Math.max(m.roughness,.51)}
    if(assets.materialNames.includes(m.name)||assets.meshPattern.test(o.name)||assets.meshNames.includes(o.name)){o.material=physical;paints.add(physical)}
 
